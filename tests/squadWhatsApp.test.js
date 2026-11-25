@@ -11,8 +11,8 @@ const context = {
 test('acceso de escuadras se dirige al capitán con slot, partida y sala exactos', () => {
   const link = new URL(squadAccessLink(context)), message = link.searchParams.get('text')
   assert.equal(link.pathname, '/51987654321')
-  for (const part of ['SLOT DE TU EQUIPO: 04', 'Partida: 3', 'Sala: 2', 'Equipo & +', 'ID: 123456', 'Contraseña: a&+ ñ', 'Perú']) assert.ok(message.includes(part))
-  assert.ok(message.indexOf('*SLOT') < message.indexOf('Equipo:'))
+  for (const part of ['SLOT: 04', 'Partida 3', 'Sala 2', 'Equipo & +', 'ID: 123456', 'Contraseña: a&+ ñ', 'Perú', 'Toda la escuadra debe ocupar ESTRICTAMENTE el slot 04.']) assert.ok(message.includes(part))
+  assert.ok(message.includes('*SLOT: 04*\nID: 123456\nContraseña: a&+ ñ'))
 })
 test('no prepara acceso de otra sala, fase, partida, edición, no aprobados o partidas terminadas', () => {
   for (const patch of [

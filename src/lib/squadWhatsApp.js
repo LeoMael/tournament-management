@@ -10,11 +10,12 @@ export function squadAccessLink({ stage, match, room, team, slot, access, closed
     || stage.config?.participants && !stage.config.participants.includes(team.id)
     || access?.match_id !== match.id || access?.room_no !== room || !access.game_room_id?.trim() || !access.room_password?.trim()) return null
   const lines = [
-    'Hola, ' + team.captain_name + '. Estos son los datos de acceso de tu escuadra:',
-    '', '*SLOT DE TU EQUIPO: ' + String(slot).padStart(2, '0') + '*',
-    '', 'Equipo: ' + team.team_name, 'Fase: ' + stage.name, 'Partida: ' + match.round, 'Sala: ' + room,
+    'Acceso para *' + team.team_name + '*',
+    '', '*SLOT: ' + String(slot).padStart(2, '0') + '*',
+    'ID: ' + access.game_room_id, 'Contraseña: ' + access.room_password,
+    '', stage.name + ' · Partida ' + match.round + ' · Sala ' + room,
   ]
-  if (match.scheduled_at && Number.isFinite(new Date(match.scheduled_at).getTime())) lines.push('Fecha y hora: ' + new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date(match.scheduled_at)) + ' (Perú)')
-  lines.push('ID: ' + access.game_room_id, 'Contraseña: ' + access.room_password, '', 'Comparte el acceso únicamente con tus integrantes. Toda la escuadra debe ubicarse en el slot asignado.')
+  if (match.scheduled_at && Number.isFinite(new Date(match.scheduled_at).getTime())) lines.push(new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date(match.scheduled_at)) + ' (Perú)')
+  lines.push('', '*Toda la escuadra debe ocupar ESTRICTAMENTE el slot ' + String(slot).padStart(2, '0') + '.*', 'No compartan el acceso con personas ajenas al equipo.')
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'))
 }

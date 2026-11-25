@@ -125,6 +125,8 @@ try {
   console.log('PASS open_ff_room_deletion.sql')
   await db.exec(fs.readFileSync(root + 'tests/team_list_visibility.sql', 'utf8'))
   console.log('PASS team_list_visibility.sql')
+  await db.exec(fs.readFileSync(root + 'tests/team_confirmation_counter.sql', 'utf8'))
+  console.log('PASS team_confirmation_counter.sql')
 } finally {
   await db.close()
 }

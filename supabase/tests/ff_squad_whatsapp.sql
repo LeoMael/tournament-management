@@ -24,8 +24,8 @@ begin
   saved:=count_ff_squad_confirmation_click(e,a);
   if (saved->>'ff_confirmation_click_count')::int<>2 then raise exception 'TEST: contador confirmación no compartido'; end if;
   if snapshot is distinct from (select to_jsonb(r)-'ff_confirmation_click_count' from registrations r where id=a) then raise exception 'TEST: contador modifica inscripción'; end if;
-  begin perform count_ff_squad_confirmation_click(e,ml); raise exception 'TEST: modifica MLBB';
-  exception when raise_exception then if sqlerrm<>'Equipo FF no aprobado en esta edición' then raise; end if; end;
+  saved:=count_ff_squad_confirmation_click(e,ml);
+  if (saved->>'ff_confirmation_click_count')::int<>1 then raise exception 'TEST: no cuenta MLBB'; end if;
   saved:=save_ff_squad_room_access(e,first_match,1,' 123456 ',' clave-secreta-024 ');
   if saved->>'room_password'<>'clave-secreta-024' then raise exception 'TEST: acceso no guardado'; end if;
   perform save_ff_squad_room_access(e,first_match,2,'222222','otra-clave-024');

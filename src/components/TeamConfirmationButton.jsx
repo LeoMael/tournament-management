@@ -6,7 +6,7 @@ import { teamConfirmationLink } from '../lib/teamWhatsApp'
 function ConfirmationButton({ reg, busy = false }) {
   const toast = useToast()
   const [count, setCount] = useState(reg.ff_confirmation_click_count ?? 0)
-  const tracked = reg.game_key === 'ff' && reg.status === 'approved'
+  const tracked = ['ff', 'mlbb'].includes(reg.game_key) && reg.status === 'approved'
   useEffect(() => {
     if (!tracked) return undefined
     let active = true
@@ -24,7 +24,7 @@ function ConfirmationButton({ reg, busy = false }) {
   const clicked = async () => {
     if (!tracked) return
     const { data, error } = await supabase.rpc('count_ff_squad_confirmation_click', { p_edition_id: reg.edition_id, p_registration_id: reg.id })
-    if (error) toast.error('No se guardó el contador de confirmación. Comprueba la conexión y la migración 024.')
+    if (error) toast.error('No se guardó el contador de confirmación. Comprueba la conexión y la migración 037.')
     else setCount((old) => Math.max(old, data.ff_confirmation_click_count))
   }
   return <>
