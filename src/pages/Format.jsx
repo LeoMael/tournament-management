@@ -13,6 +13,7 @@ import PointsModal from '../components/PointsModal'
 import BrStageBody from '../components/BrStageBody'
 import AssignmentScheduleLinks from '../components/AssignmentScheduleLinks'
 import MlbbMatchAccess from '../components/MlbbMatchAccess'
+import MlbbMatchNoticeModal from '../components/MlbbMatchNoticeModal'
 import { lobbyState } from '../lib/rooms'
 import { GAME_LABEL, dateTime, toLocalInput } from '../lib/format'
 import { generateStage } from '../lib/generateStage'
@@ -217,6 +218,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
   const [openRoom, setOpenRoom] = useState(1)
   const [schedulingMatch, setSchedulingMatch] = useState(null)
   const [accessMatchId, setAccessMatchId] = useState(null)
+  const [noticeMatchId, setNoticeMatchId] = useState(null)
   const [busyMatch, setBusyMatch] = useState(null)
   const [drawing, setDrawing] = useState(false)
   const [continuing, setContinuing] = useState(false)
@@ -607,6 +609,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     <MatchCard key={m.id} match={m} label={label} busy={busyMatch === m.id || editing}
       nameA={m.team_a ? teamName(m.team_a) : pendingLabel(m, 'a', matches, numbers)}
       nameB={m.team_b ? teamName(m.team_b) : pendingLabel(m, 'b', matches, numbers)}
+      onNotice={stage.game_key === 'mlbb' && !editing ? () => setNoticeMatchId(m.id) : undefined}
       onAccess={stage.game_key === 'mlbb' && !editing ? () => setAccessMatchId(m.id) : undefined}
       onResult={(sa, sb) => saveResult(m, sa, sb)} onClear={() => clearResult(m)} onSchedule={() => setSchedulingMatch(m)} />
   )
@@ -708,7 +711,12 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
           <div className="bm bm--bye">
             <div className="bm-head"><span className="bm-num">Bye</span></div>
             <div className="bm-team"><span className="bm-name">{teamName(match.team_a ?? match.team_b)}</span></div>
-            <div className="bm-team bm-team--bye"><span className="bm-name">Pasa directo</span></div>
+            <div className="bm-team bm-team--bye"><span className="bm-name">{match.round < total ? `Pasa directo a ${roundName(match.round + 1, total)}` : 'Pasa directo'}</span></div>
+            {stage.game_key === 'mlbb' && !editing && match.round < total && (
+              <div className="bm-actions">
+                <button className="btn btn--sm btn--ok" type="button" onClick={() => setNoticeMatchId(match.id)}>Avisar pase directo</button>
+              </div>
+            )}
           </div>
         ) : cardFor(match, `M${numbers.get(match.id)}`))} />
     )
@@ -840,6 +848,9 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
         <ScheduleModal match={schedulingMatch} title={`Horario · ${teamName(schedulingMatch.team_a)} vs ${teamName(schedulingMatch.team_b)}`} onClose={() => setSchedulingMatch(null)} onSaved={refresh} />
       )}
       {accessMatchId && data.matches.some((m) => m.id === accessMatchId) && <MlbbMatchAccess key={accessMatchId} stage={stage} match={data.matches.find((m) => m.id === accessMatchId)} onClose={() => setAccessMatchId(null)} />}
+      {noticeMatchId && data.matches.some((m) => m.id === noticeMatchId) && (
+        <MlbbMatchNoticeModal key={noticeMatchId} stage={stage} match={data.matches.find((m) => m.id === noticeMatchId)} matches={data.matches} numbers={numbers} teamsById={teamsById} onClose={() => setNoticeMatchId(null)} />
+      )}
       {openMatch && stage.type === 'battle_royale' && (
         <LobbyModal match={openMatch} stage={stage} teams={allTeams} results={results} initialRoom={openRoom} onClose={() => setOpenMatch(null)} onSaved={refresh} />
       )}
@@ -862,7 +873,7 @@ export default function Format() {
   const load = useCallback(async () => {
     const [s, t] = await Promise.all([
       supabase.from('stages').select('*').order('position').order('created_at'),
-      supabase.from('registrations').select('id, game_key, team_name, status, edition_id'),
+      supabase.from('registrations').select('id, game_key, team_name, status, edition_id, captain_name, captain_whatsapp'),
     ])
     if (s.error || t.error) return setError((s.error || t.error).message)
     setStages(s.data)

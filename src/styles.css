@@ -426,7 +426,7 @@ tbody tr:hover td { background: var(--surface-2); }
 
 .bm { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
 .bm--done { border-color: var(--ok); }
-.bm--bye { opacity: .6; border-style: dashed; box-shadow: none; }
+.bm--bye { opacity: .82; border-style: dashed; box-shadow: none; }
 .bm-head { display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 10.5px; }
 .bm-num { font-weight: 700; color: var(--accent); letter-spacing: .06em; }
 .bm-bo { color: var(--muted); font-weight: 600; letter-spacing: .06em; font-family: var(--mono); font-size: 10.5px; background: var(--surface-3); padding: 1px 6px; border-radius: 6px; }
@@ -451,6 +451,11 @@ button.bm-team:hover { background: var(--accent-soft); }
 .bm-pick-btn { flex: 1; height: 34px; border-radius: 9px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font: inherit; font-weight: 800; cursor: pointer; font-variant-numeric: tabular-nums; }
 .bm-pick-btn:hover { background: var(--accent); color: var(--on-accent); }
 .bm-hint { margin: 0; padding: 4px 10px 6px; font-size: 11px; color: var(--faint); border-top: 1px dashed var(--border); }
+.bm-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.bm-actions > .btn { flex: 1 1 auto; justify-content: center; }
+.wa-preview { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+.wa-preview-head { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.wa-preview-body { margin: 0; padding: 12px; white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.45; color: var(--text); }
 .bm-clear { width: 100%; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; padding: 6px; cursor: pointer; }
 .bm-clear:hover { color: var(--bad); background: var(--bad-soft); }
 .brv--compact .bm { box-shadow: none; border-radius: 9px; }
