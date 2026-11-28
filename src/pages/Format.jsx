@@ -11,6 +11,7 @@ import PointsEditor from '../components/PointsEditor'
 import RoomSizesEditor from '../components/RoomSizesEditor'
 import PointsModal from '../components/PointsModal'
 import BrStageBody from '../components/BrStageBody'
+import AssignmentScheduleLinks from '../components/AssignmentScheduleLinks'
 import { lobbyState } from '../lib/rooms'
 import { GAME_LABEL, dateTime, toLocalInput } from '../lib/format'
 import { generateStage } from '../lib/generateStage'
@@ -640,6 +641,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
           </button>
         </div>
       )}
+      <AssignmentScheduleLinks key={stage.id} stage={stage} matches={matches} teamName={teamName} />
       {body}
       {editingPoints && (
         <PointsModal stage={stage} hasResults={results.length > 0} busy={busyMatch === 'points'} onClose={() => setEditingPoints(false)} onSave={savePoints} />

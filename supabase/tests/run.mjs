@@ -129,6 +129,8 @@ try {
   console.log('PASS team_confirmation_counter.sql')
   await db.exec(fs.readFileSync(root + 'tests/team_roster_nicknames.sql', 'utf8'))
   console.log('PASS team_roster_nicknames.sql')
+  await db.exec(fs.readFileSync(root + 'tests/team_assignment_notices.sql', 'utf8'))
+  console.log('PASS team_assignment_notices.sql')
 } finally {
   await db.close()
 }

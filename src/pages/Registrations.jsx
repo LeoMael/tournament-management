@@ -10,6 +10,8 @@ import { publicUrl, removeFile, signedReceiptUrl } from '../lib/storage'
 import TeamConfirmationButton from '../components/TeamConfirmationButton'
 import TeamListVisibility from '../components/TeamListVisibility'
 import TeamRoster from '../components/TeamRoster'
+import TeamAssignmentButton from '../components/TeamAssignmentButton'
+import { useTeamAssignments } from '../lib/useTeamAssignments'
 import { prepareTeamLogoZip, saveLogoDownload, teamLogoFilename } from '../lib/teamLogoExports'
 
 const institutionLabel = (r) => [r.institution === 'UNAP' ? 'UNAP' : r.other_institution ?? 'Otra', r.professional_school].filter(Boolean).join(' · ')
@@ -239,6 +241,7 @@ export default function Registrations() {
   const [logoReport, setLogoReport] = useState('')
   const toast = useToast()
   const [rows, setRows] = useState(null)
+  const assignments = useTeamAssignments(rows?.[0]?.edition_id)
   const [error, setError] = useState(null)
   const [selected, setSelected] = useState(null)
   const [filters, setFilters] = useState({ game: '', status: '', q: '' })
@@ -324,6 +327,7 @@ export default function Registrations() {
       <PageHeader eyebrow="Inscripciones" title="Equipos inscritos" subtitle={`${visible.length} de ${rows.length} equipos`}
         actions={<div className="row-actions"><button className="btn" type="button" disabled={!visible.length || downloadingLogos} onClick={exportLogos} title="Descargar los logos de los equipos visibles, separados por juego">{downloadingLogos ? 'Preparando ZIP…' : 'Descargar logos ZIP'}</button><button className="btn" onClick={exportCsv} type="button" disabled={!visible.length}>Exportar CSV</button></div>} />
       {logoReport && <p className="hint" role="status">{logoReport}</p>}
+      {assignments.error && <div><ErrorBox error={assignments.error} /><button type="button" className="btn btn--sm" onClick={assignments.refresh}>Reintentar asignaciones</button></div>}
       <TeamListVisibility />
       <div className="filter-bar">
         <span className="hint">Abrir WhatsApp en:</span>
@@ -372,9 +376,9 @@ export default function Registrations() {
                   <td>
                     <div className="row-actions row-actions--end">
                       <button className="btn btn--sm" onClick={() => setSelected({ reg: r })} type="button">Ver</button>
-                      <TeamConfirmationButton reg={r} busy={busyId === r.id} whatsappTarget={whatsappTarget} />
+                      <TeamConfirmationButton reg={r} busy={busyId === r.id} whatsappTarget={whatsappTarget} label="Confirmar" />
+                      <TeamAssignmentButton registration={r} assignments={assignments} whatsappTarget={whatsappTarget} busy={busyId === r.id} />
                       {r.status !== 'approved' && <button className="btn btn--sm btn--ok" disabled={busyId === r.id} onClick={() => quickApprove(r)} type="button">Aprobar</button>}
-                      {r.status !== 'rejected' && r.status !== 'withdrawn' && <button className="btn btn--sm btn--bad" onClick={() => setSelected({ reg: r, reject: true })} type="button">Rechazar</button>}
                     </div>
                   </td>
                 </tr>
