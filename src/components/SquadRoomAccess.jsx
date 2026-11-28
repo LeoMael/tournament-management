@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import TeamConfirmationButton from './TeamConfirmationButton'
 import { squadAccessLink } from '../lib/squadWhatsApp'
+import { brRoomLabel } from '../lib/rooms'
 import './SquadRoomAccess.css'
 
 export default function SquadRoomAccess({ stage, match, room, teams, slots, closed, busy }) {
@@ -56,7 +57,7 @@ export default function SquadRoomAccess({ stage, match, room, teams, slots, clos
     else setCounts((previous) => ({ ...previous, [team.id]: Math.max(previous[team.id] ?? 0, data.click_count) }))
   }
   return <details className="ff-room-access">
-    <summary>Acceso por WhatsApp · Partida {match.round} · Sala {room}</summary>
+    <summary>Acceso por WhatsApp · {brRoomLabel(stage, room)} · Partida {match.round}</summary>
     <form onSubmit={save} className="ff-room-access-fields">
       <label className="field">ID de la sala<input maxLength={100} required autoComplete="off" value={gameId} disabled={busy || saving || loading || closed} onChange={(e) => change(setGameId, e.target.value)} /></label>
       <label className="field">Contraseña<div className="ff-password"><input maxLength={100} required autoComplete="off" type={visible ? 'text' : 'password'} value={password} disabled={busy || saving || loading || closed} onChange={(e) => change(setPassword, e.target.value)} /><button type="button" className="btn btn--sm" onClick={() => setVisible(!visible)}>{visible ? 'Ocultar' : 'Mostrar'}</button></div></label>

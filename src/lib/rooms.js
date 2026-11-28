@@ -55,3 +55,9 @@ export function lobbyState(stage, matchId, results, teams) {
 }
 
 export const STATE_LABEL = { done: 'Terminada', live: 'En curso', idle: 'Pendiente' }
+
+// Etiqueta visual; conserva el número de sala utilizado por el backend.
+export function brRoomLabel(stage, room) {
+  if ((Number(stage.config?.rooms) || 1) <= 1) return 'General'
+  return stage.game_key === 'ff' ? `Grupo ${room <= 26 ? String.fromCharCode(64 + room) : room}` : `Sala ${room}`
+}

@@ -7,7 +7,7 @@ import SquadResultImport from './SquadResultImport'
 import SquadRoomAccess from './SquadRoomAccess'
 import { squadAiPrompt } from '../lib/squadResultImport'
 import { brPoints, resolveSlots } from '../lib/bracket'
-import { lobbyState, roomOfStage, roomState, STATE_LABEL } from '../lib/rooms'
+import { brRoomLabel, lobbyState, roomOfStage, roomState, STATE_LABEL } from '../lib/rooms'
 
 // Resultado de una partida Battle Royale. Si la fase tiene varias salas, cada sala es una pestaña y el
 // puesto (1.º, 2.º…) se cuenta dentro de su sala.
@@ -192,7 +192,7 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
       }
     >
       {rooms > 1 && (
-        <div className="seg" role="tablist" aria-label="Salas" style={{ marginBottom: 12 }}>
+        <div className="seg" role="tablist" aria-label={ff ? 'Grupos' : 'Salas'} style={{ marginBottom: 12 }}>
           {list.map((r) => {
             const count = inRoom(r).filter((t) => absences[t.id] || placements[t.id] !== '' && placements[t.id] !== null && placements[t.id] !== undefined && Number(placements[t.id]) >= 1).length
             const total = inRoom(r).length
@@ -205,7 +205,7 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
                 className={`seg-btn ${tab === r ? 'seg-btn--on' : ''}`}
                 onClick={() => { setTab(r); setImportOpen(false) }}
               >
-                Sala {r}
+                {brRoomLabel(stage, r)}
                 <span className="seg-count">{count}/{total}</span>
                 <i
                   className={`state-dot state-dot--${roomState(stage, match.id, r, draftResults, teams).state}`}

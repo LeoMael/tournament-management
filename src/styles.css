@@ -608,6 +608,12 @@ button.rb-btn[aria-pressed="true"] { background: var(--accent-soft); border-colo
 .tree-leaf small { font-family: var(--mono); font-size: 11px; color: var(--muted); font-weight: 500; }
 .tree-leaf:hover { background: var(--surface-2); }
 .tree-leaf--on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.br-group-nav + .br-group-nav { border-top: 1px solid var(--border); padding-top: 14px; }
+.br-group-nav-title { margin: 0 0 5px; font-size: 14px; color: var(--text); }
+.br-group-match { flex-wrap: wrap; row-gap: 3px; }
+.br-manage-matches { border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; color: var(--muted); }
+.br-manage-matches summary { cursor: pointer; }
+.br-manage-matches .tree-row { align-items: center; justify-content: space-between; margin-top: 6px; }
 .row--waiting td { color: var(--faint); }
 
 /* ---------- Carga rápida de una sala (LobbyBoard): equipos a la izquierda, tabla a la derecha ---------- */

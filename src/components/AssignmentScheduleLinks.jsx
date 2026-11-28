@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { dateTime } from '../lib/format'
+import { brRoomLabel } from '../lib/rooms'
 import { ErrorBox } from './ui'
 
 export default function AssignmentScheduleLinks({ stage, matches, teamName }) {
@@ -24,7 +25,7 @@ export default function AssignmentScheduleLinks({ stage, matches, teamName }) {
   useEffect(() => { void load() }, [load])
   if (!compatible) return null
   const scopes = ff
-    ? Array.from({ length: Number(stage.config?.rooms) || 1 }, (_, i) => ({ key: `room-${i + 1}`, room: i + 1, match: null, label: `Sala ${i + 1}` }))
+    ? Array.from({ length: Number(stage.config?.rooms) || 1 }, (_, i) => ({ key: `room-${i + 1}`, room: i + 1, match: null, label: brRoomLabel(stage, i + 1) }))
     : matches.filter((m) => m.team_a && m.team_b && m.status !== 'completed').sort((a, b) => a.round - b.round || a.position - b.position)
       .map((m) => ({ key: m.id, match: m.id, room: null, label: `${teamName(m.team_a)} vs ${teamName(m.team_b)}` }))
   const save = async (scope, link) => {
