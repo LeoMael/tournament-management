@@ -35,44 +35,75 @@ export function roundRobin(teamIds) {
   return out
 }
 
-function seedOrder(size) {
-  let order = [1, 2]
-  while (order.length < size) {
-    const next = order.length * 2 + 1
-    order = order.flatMap((s) => [s, next - s])
+// Cantidad de cruces por ronda para una llave cuya 1.ª ronda tiene `firstRoundCount` cruces.
+// Ej.: 7 -> [7, 4, 2, 1], 6 -> [6, 3, 2, 1], 8 -> [8, 4, 2, 1].
+export function bracketRoundCounts(firstRoundCount) {
+  const counts = []
+  let c = Math.max(1, Math.floor(Number(firstRoundCount) || 0))
+  while (true) {
+    counts.push(c)
+    if (c <= 1) break
+    c = Math.ceil(c / 2)
   }
-  return order
+  return counts
 }
 
-// Eliminación simple con byes. Devuelve matches [{round, position, a, b, winner}].
-// Los byes se resuelven y el ganador pasa a la ronda siguiente.
+// Arma la 1.ª ronda con el formato natural: floor(n/2) cruces normales y, si sobra 1 equipo,
+// ese 1 equipo pasa directo a la siguiente ronda (sin crear cruces vacíos ni múltiples byes).
+// Cuando la 1.ª ronda tiene cantidad impar de filas (ej.: 13 equipos -> 7 filas), el Bye se ubica
+// emparejado con un cruce real para que ese equipo sí juegue en la 2.ª ronda y nadie tenga doble Bye.
+export function buildRound1Pairs(items) {
+  const n = items.length
+  if (n < 2) return []
+  const k1 = Math.ceil(n / 2)
+  if (n % 2 === 0) {
+    return Array.from({ length: k1 }, (_, i) => [items[i * 2], items[i * 2 + 1]])
+  }
+  const byePos = k1 % 2 === 1 ? k1 - 2 : k1 - 1
+  const byeItem = items[n - 1]
+  const pairs = []
+  let idx = 0
+  for (let p = 0; p < k1; p++) {
+    if (p === byePos) pairs.push([byeItem, null])
+    else {
+      pairs.push([items[idx], items[idx + 1]])
+      idx += 2
+    }
+  }
+  return pairs
+}
+
+// Eliminación simple natural: floor(n/2) cruces en 1.ª ronda + 1 equipo pasa directo si n es impar.
+// Devuelve matches [{round, position, a, b, winner, status}].
 export function singleElimination(teamIds, shuffled = true) {
   const teams = shuffled ? shuffle(teamIds) : [...teamIds]
   if (teams.length < 2) return []
-  const size = 2 ** Math.ceil(Math.log2(teams.length))
-  const slots = seedOrder(size).map((seed) => teams[seed - 1] ?? null)
-  const rounds = Math.log2(size)
-  const matches = []
-  for (let r = 1; r <= rounds; r++) {
-    for (let p = 0; p < size / 2 ** r; p++) {
-      matches.push({ round: r, position: p, a: null, b: null, winner: null })
+  const r1Pairs = buildRound1Pairs(teams)
+  const counts = bracketRoundCounts(r1Pairs.length)
+  const raw = []
+  for (let r = 1; r <= counts.length; r++) {
+    for (let p = 0; p < counts[r - 1]; p++) {
+      raw.push({
+        id: `${r}-${p}`,
+        round: r,
+        position: p,
+        team_a: r === 1 ? r1Pairs[p][0] : null,
+        team_b: r === 1 ? r1Pairs[p][1] : null,
+        score_a: null,
+        score_b: null,
+        winner_id: null,
+        status: 'scheduled',
+      })
     }
   }
-  const at = (r, p) => matches.find((m) => m.round === r && m.position === p)
-  for (let p = 0; p < size / 2; p++) {
-    const m = at(1, p)
-    m.a = slots[p * 2]
-    m.b = slots[p * 2 + 1]
-  }
-  // Resolver byes de la ronda 1
-  for (let p = 0; p < size / 2; p++) {
-    const m = at(1, p)
-    if ((m.a && !m.b) || (!m.a && m.b)) {
-      m.winner = m.a || m.b
-      advance(matches, m)
-    }
-  }
-  return matches
+  return settleBracket(raw).map((m) => ({
+    round: m.round,
+    position: m.position,
+    a: m.team_a,
+    b: m.team_b,
+    winner: m.winner_id,
+    status: m.status,
+  }))
 }
 
 // Coloca el ganador de `match` en su slot de la ronda siguiente (mutando la lista).
@@ -129,23 +160,47 @@ export const isBye = (m) => m.status === 'completed' && Boolean(m.winner_id) && 
 // Cruce sin ningún equipo (los dos lados vacíos): no se juega y no manda a nadie a la siguiente ronda.
 export const isDead = (m) => m.status === 'completed' && !m.winner_id && !m.team_a && !m.team_b
 
-// Numera los cruces reales (sin byes) por ronda y posición: M1, M2…
+function sideDead(match, side, matches) {
+  if (match.round === 1) return side === 'a' ? !match.team_a : !match.team_b
+  const feeder = matches.find((m) => m.round === match.round - 1 && m.position === match.position * 2 + (side === 'a' ? 0 : 1))
+  return !feeder || isDead(feeder)
+}
+
+// Cruce de ronda 2+ que solo recibe un alimentador activo (el otro lado no existe o está vacío):
+// nunca se juega como partido, su ganador pasa directo a la ronda siguiente apenas se defina.
+export function isPassThrough(match, matches) {
+  if (match.round <= 1 || isBye(match) || isDead(match)) return false
+  if (match.score_a !== null && match.score_a !== undefined) return false
+  return sideDead(match, 'a', matches) !== sideDead(match, 'b', matches)
+}
+
+// Numera los cruces reales (sin byes, vacíos ni pases directos) por ronda y posición: M1, M2…
 export function numberMatches(matches) {
   const map = new Map()
   let n = 0
   ;[...matches].sort((a, b) => a.round - b.round || a.position - b.position).forEach((m) => {
-    if (!isBye(m) && !isDead(m)) map.set(m.id, ++n)
+    if (!isBye(m) && !isDead(m) && !isPassThrough(m, matches)) map.set(m.id, ++n)
   })
   return map
 }
 
-// Texto de un cupo vacío: "Ganador M3" (el cruce que lo alimenta) o "Por definir".
+// Texto de un cupo vacío: "Ganador M3" (el cruce que lo alimenta), "Sin rival" o "Por definir".
 export function pendingLabel(match, side, matches, numbers) {
   if (match.round === 1) return 'Por definir'
   const feeder = matches.find((m) => m.round === match.round - 1 && m.position === match.position * 2 + (side === 'a' ? 0 : 1))
-  const n = feeder && numbers.get(feeder.id)
-  if (feeder && isDead(feeder)) return 'Sin rival'
+  if (!feeder || isDead(feeder)) return 'Sin rival'
+  if (isPassThrough(feeder, matches)) {
+    const liveSide = sideDead(feeder, 'a', matches) ? 'b' : 'a'
+    return pendingLabel(feeder, liveSide, matches, numbers)
+  }
+  const n = numbers.get(feeder.id)
   return n ? `Ganador M${n}` : 'Por definir'
+}
+
+// Etiqueta del único equipo/ganador esperado en un cruce de pase directo.
+export function passThroughLabel(match, matches, numbers) {
+  const liveSide = sideDead(match, 'a', matches) ? 'b' : 'a'
+  return pendingLabel(match, liveSide, matches, numbers)
 }
 
 // Formato sugerido por ronda: las primeras a BO1 y las últimas (semifinal y final) a BO3.
@@ -163,33 +218,54 @@ export function previewStage(type, n, config, names = null) {
   }
   if (type === 'single_elim') {
     if (n < 2) return { kind: 'single_elim', valid: false }
-    const size = 2 ** Math.ceil(Math.log2(n))
-    const byes = size - n
-    const rounds = Math.log2(size)
-    const order = seedOrder(size)
-    // Esquema de la llave: cada cruce con sus dos cupos nombrados (Equipo 3, Bye, Ganador M2…).
-    const seedName = (seed) => names?.[seed - 1] ?? `Equipo ${seed}`
-    let number = 0
-    const columns = []
-    for (let r = 1; r <= rounds; r++) {
-      const boxes = []
-      for (let p = 0; p < size / 2 ** r; p++) {
-        if (r === 1) {
-          const sa = order[p * 2]
-          const sb = order[p * 2 + 1]
-          const bye = sa > n || sb > n
-          boxes.push({ key: `1-${p}`, bye, number: bye ? null : ++number, a: sa > n ? 'Bye' : seedName(sa), b: sb > n ? 'Bye' : seedName(sb) })
-        } else {
-          const feed = (k) => {
-            const f = columns[r - 2].boxes[p * 2 + k]
-            return f.bye ? (f.a === 'Bye' ? f.b : f.a) : `Ganador M${f.number}`
-          }
-          boxes.push({ key: `${r}-${p}`, bye: false, number: ++number, a: feed(0), b: feed(1) })
-        }
+    const ids = Array.from({ length: n }, (_, i) => `t-${i + 1}`)
+    const labelOf = new Map(ids.map((id, i) => [id, names?.[i] ?? `Equipo ${i + 1}`]))
+    const r1Pairs = buildRound1Pairs(ids)
+    const counts = bracketRoundCounts(r1Pairs.length)
+    const raw = []
+    for (let r = 1; r <= counts.length; r++) {
+      for (let p = 0; p < counts[r - 1]; p++) {
+        raw.push({
+          id: `${r}-${p}`,
+          round: r,
+          position: p,
+          team_a: r === 1 ? r1Pairs[p][0] : null,
+          team_b: r === 1 ? r1Pairs[p][1] : null,
+          score_a: null,
+          score_b: null,
+          winner_id: null,
+          status: 'scheduled',
+        })
       }
-      columns.push({ round: r, boxes })
     }
-    return { kind: 'single_elim', size, byes, rounds, columns, matches: number, valid: true }
+    const settled = settleBracket(raw)
+    const numbers = numberMatches(settled)
+    const columns = counts.map((_, idx) => {
+      const r = idx + 1
+      const boxes = settled
+        .filter((m) => m.round === r)
+        .sort((a, b) => a.position - b.position)
+        .map((m) => {
+          const bye = isBye(m)
+          const pass = isPassThrough(m, settled)
+          if (bye) {
+            return { key: m.id, bye: true, passThrough: false, number: null, a: labelOf.get(m.team_a ?? m.team_b), b: 'Pasa directo' }
+          }
+          if (pass) {
+            return { key: m.id, bye: true, passThrough: true, number: null, a: passThroughLabel(m, settled, numbers), b: 'Pasa directo' }
+          }
+          return {
+            key: m.id,
+            bye: false,
+            passThrough: false,
+            number: numbers.get(m.id) ?? null,
+            a: m.team_a ? labelOf.get(m.team_a) : pendingLabel(m, 'a', settled, numbers),
+            b: m.team_b ? labelOf.get(m.team_b) : pendingLabel(m, 'b', settled, numbers),
+          }
+        })
+      return { round: r, boxes }
+    })
+    return { kind: 'single_elim', size: n, r1Matches: Math.floor(n / 2), byes: n % 2, rounds: counts.length, columns, matches: numbers.size, valid: true }
   }
   const lobbies = Math.floor(Number(config.lobbies) || 0)
   return { kind: 'battle_royale', lobbies, valid: n >= 2 && lobbies >= 1 && lobbies <= 20 }
@@ -213,34 +289,30 @@ export function groupQualifiers(groups, groupTeams, matches, perGroup) {
   return out
 }
 
-// Orden de siembra para la llave: primeros de cada grupo, luego segundos, etc., evitando
+// Orden de siembra para la llave: empareja mejores contra peores puestos evitando
 // en lo posible que en la primera ronda se enfrenten dos equipos del mismo grupo.
+// Si es impar, el mejor clasificado queda al final (posición del pase directo).
 export function crossSeed(entries) {
   const list = [...entries].sort((a, b) => a.rank - b.rank || a.group.localeCompare(b.group))
   const n = list.length
-  if (n >= 4) {
-    const size = 2 ** Math.ceil(Math.log2(n))
-    const order = seedOrder(size)
-    const pairs = []
-    for (let i = 0; i < size; i += 2) pairs.push([order[i] - 1, order[i + 1] - 1])
-    const clash = (i, j) => i < n && j < n && list[i].group === list[j].group
-    for (const p of pairs) {
-      if (!clash(p[0], p[1])) continue
-      const low = Math.max(p[0], p[1])
-      const high = p[0] === low ? p[1] : p[0]
-      for (const q of pairs) {
-        if (q === p) continue
-        const swapWith = q.find((i) => i < n && i !== low && list[i].rank === list[low].rank)
-        if (swapWith === undefined) continue
-        const other = q[0] === swapWith ? q[1] : q[0]
-        if (!clash(high, swapWith) && !clash(other, low)) {
-          ;[list[low], list[swapWith]] = [list[swapWith], list[low]]
-          break
-        }
+  if (n < 3) return list.map((e) => e.id)
+  const bye = n % 2 === 1 ? list.shift() : null
+  const half = list.length / 2
+  const pairs = Array.from({ length: half }, (_, i) => [list[i], list[list.length - 1 - i]])
+  const clash = (a, b) => Boolean(a && b && a.group === b.group)
+  for (let i = 0; i < pairs.length; i++) {
+    if (!clash(pairs[i][0], pairs[i][1])) continue
+    for (let j = 0; j < pairs.length; j++) {
+      if (i === j) continue
+      if (!clash(pairs[i][0], pairs[j][1]) && !clash(pairs[j][0], pairs[i][1])) {
+        ;[pairs[i][1], pairs[j][1]] = [pairs[j][1], pairs[i][1]]
+        break
       }
     }
   }
-  return list.map((e) => e.id)
+  const ordered = pairs.flatMap(([a, b]) => [a.id, b.id])
+  if (bye) ordered.push(bye.id)
+  return ordered
 }
 
 // Máximo de clasificados por grupo que tiene sentido: uno menos que el grupo más pequeño (mínimo 1).
@@ -268,8 +340,8 @@ export function settleBracket(matches) {
         const fb = at(r - 1, m.position * 2 + 1)
         m.team_a = fa?.winner_id ?? null
         m.team_b = fb?.winner_id ?? null
-        deadA = Boolean(fa) && isDead(fa)
-        deadB = Boolean(fb) && isDead(fb)
+        deadA = !fa || isDead(fa)
+        deadB = !fb || isDead(fb)
       }
       if (m.score_a !== null && m.score_a !== undefined) continue // ya jugado
       const hasA = Boolean(m.team_a)
@@ -289,13 +361,49 @@ export function settleBracket(matches) {
   return list
 }
 
-// Llave "en borrador" mientras se editan los emparejamientos: aplica los lugares elegidos a la ronda 1
-// y recalcula todo lo demás, sin tocar la base. `slots` = [a1, b1, a2, b2, …] (null = lugar vacío).
-export function draftBracket(matches, slots) {
+// Llave "en borrador" mientras se editan los emparejamientos (incluyendo agregar o quitar cruces):
+// recibe `pairs` = [{ id?, a, b }, …] (o un arreglo plano [a0, b0, a1, b1, …]) para la 1.ª ronda,
+// reconstruye las rondas siguientes preservando los IDs existentes y recalcula todo en cadena.
+export function draftBracket(matches, pairsOrSlots, config = {}) {
   const blank = { status: 'scheduled', winner_id: null, score_a: null, score_b: null }
-  return settleBracket(matches.map((m) => (m.round === 1
-    ? { ...m, ...blank, team_a: slots[m.position * 2] ?? null, team_b: slots[m.position * 2 + 1] ?? null }
-    : { ...m, ...blank, team_a: null, team_b: null })))
+  const r1Existing = matches.filter((m) => m.round === 1).sort((a, b) => a.position - b.position)
+  const pairs = Array.isArray(pairsOrSlots) && pairsOrSlots.length > 0 && typeof pairsOrSlots[0] === 'object' && pairsOrSlots[0] !== null && ('a' in pairsOrSlots[0] || 'b' in pairsOrSlots[0])
+    ? pairsOrSlots
+    : Array.from({ length: Math.max(1, Math.ceil((pairsOrSlots?.length ?? 0) / 2)) }, (_, i) => ({
+      id: r1Existing[i]?.id ?? null,
+      a: pairsOrSlots?.[i * 2] ?? null,
+      b: pairsOrSlots?.[i * 2 + 1] ?? null,
+    }))
+  const counts = bracketRoundCounts(Math.max(1, pairs.length))
+  const byId = new Map(matches.map((m) => [m.id, m]))
+  const upperByPos = new Map(matches.filter((m) => m.round > 1).map((m) => [`${m.round}-${m.position}`, m]))
+  const stageId = matches[0]?.stage_id
+  const boFor = (roundIndex) => {
+    const fromConfig = Number(config?.best_of_by_round?.[roundIndex])
+    if (fromConfig === 1 || fromConfig === 3 || fromConfig === 5) return fromConfig
+    const fromExisting = matches.find((m) => m.round === roundIndex + 1)?.best_of
+    if (fromExisting === 1 || fromExisting === 3 || fromExisting === 5) return fromExisting
+    const fallback = Number(config?.best_of)
+    if (fallback === 1 || fallback === 3 || fallback === 5) return fallback
+    return defaultRoundBo(roundIndex, counts.length)
+  }
+
+  const next = []
+  pairs.forEach((pair, p) => {
+    const existing = pair.id ? byId.get(pair.id) : null
+    next.push(existing
+      ? { ...existing, ...blank, round: 1, position: p, team_a: pair.a ?? null, team_b: pair.b ?? null }
+      : { id: `draft-1-${p}`, _new: true, stage_id: stageId, round: 1, position: p, team_a: pair.a ?? null, team_b: pair.b ?? null, best_of: boFor(0), ...blank })
+  })
+  for (let r = 2; r <= counts.length; r++) {
+    for (let p = 0; p < counts[r - 1]; p++) {
+      const existing = upperByPos.get(`${r}-${p}`)
+      next.push(existing
+        ? { ...existing, ...blank, round: r, position: p, team_a: null, team_b: null }
+        : { id: `draft-${r}-${p}`, _new: true, stage_id: stageId, round: r, position: p, team_a: null, team_b: null, best_of: boFor(r - 1), ...blank })
+    }
+  }
+  return settleBracket(next)
 }
 
 // Una sala de Free Fire admite hasta 12 escuadras. Con más equipos hacen falta varias salas.

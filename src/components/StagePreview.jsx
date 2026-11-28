@@ -25,17 +25,17 @@ function Groups({ sizes, qualify, label = 'Grupo' }) {
   )
 }
 
-// Llave de ejemplo con las mismas conexiones que la real: Equipo 1…N, Bye y "Ganador Mx".
+// Llave de ejemplo con las mismas conexiones que la real: Equipo 1…N, Pasa directo y "Ganador Mx".
 function PreviewBracket({ p, roundBo }) {
   const rounds = p.columns.map((c) => ({ round: c.round, name: roundName(c.round, p.rounds), matches: c.boxes }))
-  const slot = (name) => `bm-team bm-team--static ${name === 'Bye' ? 'bm-team--bye' : name.startsWith('Ganador') ? 'bm-team--empty' : ''}`
+  const slot = (name) => `bm-team bm-team--static ${name === 'Bye' || name === 'Pasa directo' ? 'bm-team--bye' : name.startsWith('Ganador') ? 'bm-team--empty' : ''}`
   return (
     <div className="pv-bracket-box">
       <BracketView compact rounds={rounds}
         renderHeaderExtra={(round) => <span className="bm-bo">BO{roundBo?.[round.round - 1] ?? 1}</span>}
         renderMatch={(m) => (
           <div className={`bm bm--static ${m.bye ? 'bm--bye' : ''}`}>
-            <div className="bm-head"><span className="bm-num">{m.bye ? 'Bye' : `M${m.number}`}</span></div>
+            <div className="bm-head"><span className="bm-num">{m.passThrough ? 'Pasa directo' : m.bye ? 'Bye' : `M${m.number}`}</span></div>
             <div className={slot(m.a)}><span className="bm-name">{m.a}</span></div>
             <div className={slot(m.b)}><span className="bm-name">{m.b}</span></div>
           </div>
@@ -53,10 +53,10 @@ export default function StagePreview({ type, total, config, roundBo, names = nul
     tiles = [['Equipos', total], ['Grupos', p.sizes.length], ['Partidos', p.matches], ['Pasan a la siguiente', p.advancing]]
     caption = p.valid ? `${qualifyText(p.qualify)} (cuadros de color). Todos juegan contra todos en su grupo.` : total < 2 ? 'Necesitas al menos 2 equipos aprobados.' : `Con ${total} equipos puedes hacer de 1 a ${Math.floor(total / 2)} grupos.`
   } else if (p.kind === 'single_elim') {
-    tiles = [['Equipos', total], ['Rondas', p.valid ? p.rounds : '—'], ['Partidos', p.valid ? p.matches : '—']]
+    tiles = [['Equipos', total], ['Cruces R1', p.valid ? p.r1Matches : '—'], ['Rondas', p.valid ? p.rounds : '—'], ['Partidos', p.valid ? p.matches : '—']]
     if (!p.valid) caption = 'Necesitas al menos 2 equipos aprobados.'
-    else if (p.byes) caption = `${plural(p.byes, 'equipo pasa', 'equipos pasan')} directo a la 2.ª ronda (Bye). Cada línea une un cruce con el siguiente.`
-    else caption = 'Cada línea une un cruce con el siguiente.'
+    else if (p.byes) caption = `${plural(p.r1Matches, 'cruce', 'cruces')} en la 1.ª ronda y 1 equipo pasa directo a la siguiente ronda. Luego puedes editar, agregar o quitar cruces.`
+    else caption = `${plural(p.r1Matches, 'cruce', 'cruces')} en la 1.ª ronda. Luego puedes editar, agregar o quitar cruces.`
   } else {
     tiles = [['Equipos', total], ['Salas', roomSizes?.length ?? 1], ['Partidas', p.lobbies || '—']]
     caption = p.valid ? (roomSizes?.length > 1 ? 'Cada sala juega por separado y tiene su propia tabla.' : 'Todos los equipos juegan todas las partidas.') : total < 2 ? 'Necesitas al menos 2 equipos aprobados.' : 'Cantidad de partidas inválida (1–20).'

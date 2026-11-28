@@ -6,7 +6,7 @@ import QuickAssignModal from '../components/QuickAssignModal'
 import EventModal from '../components/EventModal'
 import ScheduleAgenda from '../components/ScheduleAgenda'
 import { GAME_LABEL, toLocalInput } from '../lib/format'
-import { isBye, isDead, numberMatches, pendingLabel } from '../lib/bracket'
+import { isBye, isDead, isPassThrough, numberMatches, pendingLabel } from '../lib/bracket'
 import { groupByDay } from '../lib/schedule'
 
 const TYPE_LABEL = { groups: 'Fase de grupos', single_elim: 'Eliminación directa', battle_royale: 'Battle Royale' }
@@ -73,7 +73,7 @@ export default function Schedule() {
       const all = data.matches.filter((m) => m.stage_id === stage.id)
       const numbers = numberMatches(all)
       const name = (id, m, side) => (id ? data.names.get(id) ?? '—' : pendingLabel(m, side, all, numbers))
-      return all.filter((m) => !isBye(m) && !isDead(m)).sort((a, b) => a.round - b.round || a.position - b.position).map((m) => {
+      return all.filter((m) => !isBye(m) && !isDead(m) && !isPassThrough(m, all)).sort((a, b) => a.round - b.round || a.position - b.position).map((m) => {
         let title
         let detail = ''
         if (stage.type === 'battle_royale') title = `Partida ${m.round}`

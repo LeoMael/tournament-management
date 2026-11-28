@@ -29,7 +29,7 @@ export async function generateStage({ stageId, type, ids, config, ordered = fals
     const rows = singleElimination(ids, !ordered).map((m) => ({
       stage_id: stageId, round: m.round, position: m.position, team_a: m.a, team_b: m.b,
       best_of: Number(config.best_of_by_round?.[m.round - 1]) || bestOf,
-      winner_id: m.winner, status: m.winner ? 'completed' : 'scheduled',
+      winner_id: m.winner, status: m.status ?? (m.winner ? 'completed' : 'scheduled'),
     }))
     const r = await supabase.from('matches').insert(rows)
     if (r.error) throw new Error(r.error.message)

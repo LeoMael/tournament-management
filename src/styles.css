@@ -409,7 +409,7 @@ tbody tr:hover td { background: var(--surface-2); }
 
 /* ---------- Llave con conexiones (BracketView) y cruce (MatchCard) ---------- */
 .brv { --w: 236px; --gap: 48px; --line: var(--border-strong); display: flex; overflow: auto; padding: 4px 4px 16px; align-items: stretch; }
-.brv--compact { --w: 150px; --gap: 28px; }
+.brv--compact { --w: 184px; --gap: 32px; }
 .brv-round { width: var(--w); flex: none; display: flex; flex-direction: column; }
 .brv-round + .brv-round { margin-left: var(--gap); }
 .brv-head { height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -454,10 +454,10 @@ button.bm-team:hover { background: var(--accent-soft); }
 .bm-clear { width: 100%; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; padding: 6px; cursor: pointer; }
 .bm-clear:hover { color: var(--bad); background: var(--bad-soft); }
 .brv--compact .bm { box-shadow: none; border-radius: 9px; }
-.brv--compact .bm-head { padding: 3px 8px; }
-.brv--compact .bm-team { padding: 4px 8px; font-size: 11.5px; }
+.brv--compact .bm-head { padding: 4px 9px; }
+.brv--compact .bm-team { padding: 5px 9px; font-size: 12px; }
 .bm--static .bm-team { cursor: default; }
-.pv-bracket-box { max-height: 440px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 6px 10px; }
+.pv-bracket-box { max-height: 60vh; min-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 12px 14px; }
 .pv-bracket-box .brv { overflow: visible; padding: 0; }
 .rbo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .round-matches { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
@@ -485,14 +485,27 @@ button.bm-team:hover { background: var(--accent-soft); }
 .badge--phase-out, .badge--phase-idle { color: var(--muted); background: var(--surface-3); }
 
 /* ---------- Editar emparejamientos dentro de la llave (SlotCard) ---------- */
-.edit-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
-.edit-bar .hint { margin-right: auto; }
+.edit-bar { position: sticky; top: 0; z-index: 5; display: grid; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.edit-bar-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.edit-bar-top .hint { margin-right: auto; }
+.edit-bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.edit-bench { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); }
+.edit-bench-label { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.edit-bench-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.edit-bench-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+.edit-bench-chip--sel { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .bm--edit { border-color: var(--accent); }
 .bm--invalid { border-color: var(--bad); }
+.bm-del { margin-left: auto; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; cursor: pointer; }
+.bm-del:hover:not(:disabled) { color: var(--bad); background: var(--bad-soft); }
+.bm-slot-row { display: flex; align-items: stretch; }
+.bm-slot-row + .bm-slot-row { border-top: 1px solid var(--border); }
+.bm-slot-row > .bm-team { flex: 1; min-width: 0; }
+.bm-slot-clear { flex: none; width: 32px; border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
+.bm-slot-clear:hover { color: var(--bad); background: var(--bad-soft); }
 .bm-team--slot { cursor: pointer; }
 .bm-team--slot:hover { background: var(--accent-soft); }
-.bm-team--vacant { color: var(--faint); font-style: italic; font-weight: 500; border: 0; border-top: 0; }
-.bm-team--vacant { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--surface-2) 6px 12px); }
+.bm-team--vacant { color: var(--faint); font-style: italic; font-weight: 500; border: 0; border-top: 0; background: repeating-linear-gradient(135deg, transparent 0 6px, var(--surface-2) 6px 12px); }
 .bm-team--sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 
 /* ---------- Battle Royale: partidas (columna angosta) + tabla ---------- */

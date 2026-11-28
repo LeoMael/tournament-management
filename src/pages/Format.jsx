@@ -24,7 +24,7 @@ import ChampionModal from '../components/ChampionModal'
 import { battleRoyaleTotals } from '../lib/standings'
 import { useRoundBo } from '../lib/useRoundBo'
 import {
-  DEFAULT_PLACEMENT_POINTS, draftBracket, groupStandings, isBye, isDead, maxQualify, settleBracket, numberMatches, pendingLabel,
+  DEFAULT_PLACEMENT_POINTS, draftBracket, groupStandings, isBye, isDead, isPassThrough, maxQualify, settleBracket, numberMatches, pendingLabel, passThroughLabel,
   brPoints, distributeBySizes, equalSizes, resolveSlots, previewStage, qualifyText, roomsNeeded, roundName, totalRounds,
 } from '../lib/bracket'
 
@@ -98,7 +98,7 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
   }
 
   return (
-    <Modal title="Nueva fase" onClose={onClose} xwide={form.type === 'battle_royale'}>
+    <Modal title="Nueva fase" onClose={onClose} wide={form.type === 'groups'} xwide={form.type === 'battle_royale' || form.type === 'single_elim'}>
       <form onSubmit={create} className="grid" style={{ gap: '.9rem' }}>
         <p className="hint">El sorteo es aleatorio entre los equipos aprobados de {GAME_LABEL[gameKey]}.</p>
         <div className="form-row">
@@ -332,14 +332,71 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     refresh()
   }
 
-  // Guarda los nuevos emparejamientos de la 1.ª ronda; byes y rondas siguientes se recalculan en cadena.
-  const savePairings = async (slots) => {
+  // Guarda cambios estructurales en la llave (agregar, quitar o reordenar cruces y rondas).
+  const syncBracket = async (before, after) => {
+    const fields = ['round', 'position', 'team_a', 'team_b', 'status', 'winner_id', 'score_a', 'score_b', 'best_of']
+    const beforeById = new Map(before.map((m) => [m.id, m]))
+    const keptIds = new Set(after.filter((m) => !m._new).map((m) => m.id))
+    const toDelete = before.filter((m) => !keptIds.has(m.id)).map((m) => m.id)
+    const toUpdate = after.filter((m) => !m._new && fields.some((f) => (m[f] ?? null) !== (beforeById.get(m.id)?.[f] ?? null)))
+    const toInsert = after.filter((m) => m._new).map((m) => ({
+      stage_id: stage.id, round: m.round, position: m.position,
+      team_a: m.team_a ?? null, team_b: m.team_b ?? null,
+      best_of: m.best_of, status: m.status, winner_id: m.winner_id ?? null,
+      score_a: m.score_a ?? null, score_b: m.score_b ?? null,
+    }))
+
+    if (toDelete.length) {
+      const del = await supabase.from('matches').delete().in('id', toDelete)
+      if (del.error) throw new Error(del.error.message)
+    }
+    if (toUpdate.length) {
+      const writes = toUpdate.map((m) => supabase.from('matches').update(Object.fromEntries(fields.map((f) => [f, m[f] ?? null]))).eq('id', m.id))
+      const failed = (await Promise.all(writes)).find((r) => r.error)
+      if (failed) throw new Error(failed.error.message)
+    }
+    if (toInsert.length) {
+      const ins = await supabase.from('matches').insert(toInsert)
+      if (ins.error) throw new Error(ins.error.message)
+    }
+    const nextTotal = totalRounds(after)
+    if (nextTotal !== totalRounds(before)) {
+      const bestOfByRound = Array.from({ length: nextTotal }, (_, i) => after.find((m) => m.round === i + 1)?.best_of ?? Number(stage.config?.best_of_by_round?.[i] ?? stage.config?.best_of ?? 1))
+      const up = await supabase.from('stages').update({ config: { ...stage.config, best_of_by_round: bestOfByRound } }).eq('id', stage.id)
+      if (up.error) throw new Error(up.error.message)
+    }
+  }
+
+  // Guarda los nuevos emparejamientos (y cruces agregados/quitados) de la 1.ª ronda.
+  const savePairings = async (pairs) => {
+    const placed = pairs.flatMap((p) => [p.a, p.b]).filter(Boolean)
+    if (placed.length < 2) return toast.error('Coloca al menos 2 equipos en la llave.')
+    if (new Set(placed).size !== placed.length) return toast.error('Un mismo equipo no puede estar repetido en la llave.')
     setBusyMatch('pairings')
     try {
-      await persistBracket(data.matches, draftBracket(data.matches, slots))
-      toast.success('Emparejamientos actualizados.')
+      await syncBracket(data.matches, draftBracket(data.matches, pairs, stage.config))
+      toast.success('Llave actualizada.')
       setDraft(null)
       setSelSlot(null)
+      refresh()
+    } catch (err) {
+      toast.error(err.message)
+    }
+    setBusyMatch(null)
+  }
+
+  // Elimina directamente un cruce vacío ("Sin equipos") de la 1.ª ronda sin necesidad de entrar en edición.
+  const removeEmptyMatch = async (match) => {
+    if (match.round !== 1 || !isDead(match) || data.matches.some(played)) return
+    const remaining = data.matches
+      .filter((m) => m.round === 1 && m.id !== match.id)
+      .sort((a, b) => a.position - b.position)
+      .map((m) => ({ id: m.id, a: m.team_a ?? null, b: m.team_b ?? null }))
+    if (remaining.length < 1) return toast.error('Debe quedar al menos un cruce en la llave.')
+    setBusyMatch('pairings')
+    try {
+      await syncBracket(data.matches, draftBracket(data.matches, remaining, stage.config))
+      toast.success('Cruce vacío eliminado.')
       refresh()
     } catch (err) {
       toast.error(err.message)
@@ -486,20 +543,64 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
   if (!data) return <Spinner />
   const { groups, groupTeams, results } = data
   const editing = Boolean(draft)
-  const matches = editing ? draftBracket(data.matches, draft) : data.matches
+  const matches = editing ? draftBracket(data.matches, draft, stage.config) : data.matches
 
   const numbers = numberMatches(matches)
   const hasResults = data.matches.some(played)
+  const initialPairs = data.matches
+    .filter((m) => m.round === 1)
+    .sort((a, b) => a.position - b.position)
+    .map((m) => ({ id: m.id, a: m.team_a ?? null, b: m.team_b ?? null }))
   const startEditing = () => {
-    setDraft(data.matches.filter((m) => m.round === 1).sort((a, b) => a.position - b.position).flatMap((m) => [m.team_a ?? null, m.team_b ?? null]))
+    setDraft(initialPairs.map((p) => ({ ...p })))
     setSelSlot(null)
   }
-  // Se toca un lugar y luego otro: se intercambian (un lugar vacío también se mueve).
-  const touchSlot = (index) => {
-    if (selSlot === null) return setSelSlot(index)
-    if (selSlot !== index) {
-      setDraft((d) => { const next = [...d]; [next[selSlot], next[index]] = [next[index], next[selSlot]]; return next })
+  // Tocar un lugar y luego otro intercambia equipos; si hay un equipo de la banca seleccionado, lo coloca ahí.
+  const touchSlot = (index, side) => {
+    if (selSlot?.kind === 'bench') {
+      const teamId = selSlot.teamId
+      setDraft((d) => d.map((pair, i) => (i === index ? { ...pair, [side]: teamId } : pair)))
+      setSelSlot(null)
+      return
     }
+    if (!selSlot) return setSelSlot({ kind: 'slot', index, side })
+    if (selSlot.index !== index || selSlot.side !== side) {
+      setDraft((d) => {
+        const next = d.map((pair) => ({ ...pair }))
+        const tmp = next[selSlot.index][selSlot.side]
+        next[selSlot.index][selSlot.side] = next[index][side]
+        next[index][side] = tmp
+        return next
+      })
+    }
+    setSelSlot(null)
+  }
+  const touchBenchTeam = (teamId) => {
+    if (selSlot?.kind === 'slot') {
+      const { index, side } = selSlot
+      setDraft((d) => d.map((pair, i) => (i === index ? { ...pair, [side]: teamId } : pair)))
+      setSelSlot(null)
+      return
+    }
+    if (selSlot?.kind === 'bench' && selSlot.teamId === teamId) return setSelSlot(null)
+    setSelSlot({ kind: 'bench', teamId })
+  }
+  const clearSlot = (index, side) => {
+    setDraft((d) => d.map((pair, i) => (i === index ? { ...pair, [side]: null } : pair)))
+    if (selSlot?.kind === 'slot' && selSlot.index === index && selSlot.side === side) setSelSlot(null)
+  }
+  const addDraftMatch = () => {
+    setDraft((d) => [...d, { id: null, a: null, b: null }])
+  }
+  const removeDraftMatch = (index) => {
+    setDraft((d) => (d.length > 1 ? d.filter((_, i) => i !== index) : d))
+    setSelSlot(null)
+  }
+  const removeEmptyDraftMatches = () => {
+    setDraft((d) => {
+      const nonEmpty = d.filter((p) => p.a || p.b)
+      return nonEmpty.length ? nonEmpty : [d[0]]
+    })
     setSelSlot(null)
   }
   const cardFor = (m, label) => (
@@ -510,8 +611,26 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
       onResult={(sa, sb) => saveResult(m, sa, sb)} onClear={() => clearResult(m)} onSchedule={() => setSchedulingMatch(m)} />
   )
 
-  const initialSlots = data.matches.filter((m) => m.round === 1).sort((a, b) => a.position - b.position).flatMap((m) => [m.team_a ?? null, m.team_b ?? null])
-  const draftChanged = editing && draft.some((id, i) => id !== initialSlots[i])
+  const draftChanged = editing && (
+    draft.length !== initialPairs.length
+    || draft.some((p, i) => p.id !== initialPairs[i]?.id || p.a !== initialPairs[i]?.a || p.b !== initialPairs[i]?.b)
+  )
+  const emptyDraftCount = editing ? draft.filter((p) => !p.a && !p.b).length : 0
+  const unassignedTeams = (() => {
+    if (!editing) return []
+    const placed = new Set(draft.flatMap((p) => [p.a, p.b]).filter(Boolean))
+    const initialSet = new Set(initialPairs.flatMap((p) => [p.a, p.b]).filter(Boolean))
+    const candidates = new Map()
+    for (const id of initialSet) {
+      if (!placed.has(id) && teamsById.has(id)) candidates.set(id, { team: teamsById.get(id), fromBracket: true })
+    }
+    for (const t of teamsById.values()) {
+      if (t.game_key === stage.game_key && t.status === 'approved' && !placed.has(t.id) && !candidates.has(t.id)) {
+        candidates.set(t.id, { team: t, fromBracket: false })
+      }
+    }
+    return [...candidates.values()].sort((x, y) => Number(y.fromBracket) - Number(x.fromBracket) || (x.team.team_name || '').localeCompare(y.team.team_name || ''))
+  })()
   const qualify = stage.type === 'groups' ? Number(stage.config?.qualify_per_group) || 0 : 0
 
   let body
@@ -545,8 +664,9 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     )
   } else if (stage.type === 'single_elim') {
     const total = totalRounds(matches)
+    const r1Count = matches.filter((m) => m.round === 1).length
     const rounds = Array.from({ length: total }, (_, i) => i + 1).map((r) => ({
-      round: r, name: roundName(r, total), matches: matches.filter((m) => m.round === r).map((m) => ({ key: m.id, match: m })),
+      round: r, name: roundName(r, total), matches: matches.filter((m) => m.round === r).sort((a, b) => a.position - b.position).map((m) => ({ key: m.id, match: m })),
     }))
     body = (
       <BracketView rounds={rounds}
@@ -561,12 +681,28 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
         renderMatch={({ match }) => (editing && match.round === 1 ? (
           <SlotCard label={`Cruce ${match.position + 1}`}
             a={match.team_a ? teamName(match.team_a) : null} b={match.team_b ? teamName(match.team_b) : null}
-            selected={selSlot !== null && Math.floor(selSlot / 2) === match.position ? (selSlot % 2 === 0 ? 'a' : 'b') : null}
-            onTouch={(side) => touchSlot(match.position * 2 + (side === 'a' ? 0 : 1))} />
+            selected={selSlot?.kind === 'slot' && selSlot.index === match.position ? selSlot.side : null}
+            canRemove={draft.length > 1}
+            onTouch={(side) => touchSlot(match.position, side)}
+            onClear={(side) => clearSlot(match.position, side)}
+            onRemove={() => removeDraftMatch(match.position)} />
         ) : isDead(match) ? (
           <div className="bm bm--bye">
-            <div className="bm-head"><span className="bm-num">Sin equipos</span></div>
+            <div className="bm-head">
+              <span className="bm-num">Sin equipos</span>
+              {match.round === 1 && !editing && !hasResults && r1Count > 1 && (
+                <button type="button" className="bm-del" disabled={busyMatch === 'pairings'} onClick={() => removeEmptyMatch(match)} title="Eliminar este cruce vacío">
+                  Eliminar
+                </button>
+              )}
+            </div>
             <div className="bm-team bm-team--bye"><span className="bm-name">Vacío</span></div>
+          </div>
+        ) : isPassThrough(match, matches) ? (
+          <div className="bm bm--bye">
+            <div className="bm-head"><span className="bm-num">Pasa directo</span></div>
+            <div className="bm-team bm-team--empty"><span className="bm-name">{passThroughLabel(match, matches, numbers)}</span></div>
+            <div className="bm-team bm-team--bye"><span className="bm-name">Sin rival en esta ronda</span></div>
           </div>
         ) : isBye(match) ? (
           <div className="bm bm--bye">
@@ -591,8 +727,8 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
         <div className="page-actions">
           {stage.type === 'single_elim' && !draft && (
             <button className="btn" type="button" disabled={hasResults} onClick={startEditing}
-              title={hasResults ? 'Hay resultados cargados: deshazlos para poder cambiar los emparejamientos.' : 'Cambiar quién se enfrenta a quién'}>
-              Editar emparejamientos
+              title={hasResults ? 'Hay resultados cargados: deshazlos para poder editar la llave.' : 'Cambiar emparejamientos, agregar o quitar cruces'}>
+              Editar llave
             </button>
           )}
           {stage.type === 'battle_royale' && (
@@ -641,14 +777,40 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
       )}
       {editing && (
         <div className="edit-bar">
-          <span className="hint">
-            Toca un equipo y luego otro lugar de la llave para intercambiarlos. Un lugar «Vacío» puede quedar donde quieras: el equipo que queda solo pasa directo.
-            {selSlot !== null && <b> Elige el segundo lugar…</b>}
-          </span>
-          <button className="btn" type="button" disabled={busyMatch === 'pairings'} onClick={() => { setDraft(null); setSelSlot(null) }}>Cancelar</button>
-          <button className="btn btn--primary" type="button" disabled={busyMatch === 'pairings' || !draftChanged} onClick={() => savePairings(draft)}>
-            {busyMatch === 'pairings' ? 'Guardando…' : 'Guardar emparejamientos'}
-          </button>
+          <div className="edit-bar-top">
+            <span className="hint">
+              Toca dos lugares para intercambiar equipos, usa <b>+ Agregar cruce</b> o <b>Quitar</b> en cada cruce.
+              {selSlot?.kind === 'slot' && <b> Elige otro lugar o un equipo sin asignar…</b>}
+              {selSlot?.kind === 'bench' && <b> Elige un lugar en la llave para colocar a {teamName(selSlot.teamId)}…</b>}
+            </span>
+            <div className="edit-bar-actions">
+              <button className="btn btn--sm" type="button" disabled={busyMatch === 'pairings'} onClick={addDraftMatch}>+ Agregar cruce</button>
+              {emptyDraftCount > 0 && draft.length > 1 && (
+                <button className="btn btn--sm" type="button" disabled={busyMatch === 'pairings'} onClick={removeEmptyDraftMatches}>
+                  Quitar vacíos ({emptyDraftCount})
+                </button>
+              )}
+              <button className="btn" type="button" disabled={busyMatch === 'pairings'} onClick={() => { setDraft(null); setSelSlot(null) }}>Cancelar</button>
+              <button className="btn btn--primary" type="button" disabled={busyMatch === 'pairings' || !draftChanged} onClick={() => savePairings(draft)}>
+                {busyMatch === 'pairings' ? 'Guardando…' : 'Guardar llave'}
+              </button>
+            </div>
+          </div>
+          {unassignedTeams.length > 0 && (
+            <div className="edit-bench">
+              <span className="edit-bench-label">Sin asignar ({unassignedTeams.length}):</span>
+              {unassignedTeams.map(({ team }) => {
+                const isSel = selSlot?.kind === 'bench' && selSlot.teamId === team.id
+                return (
+                  <button key={team.id} type="button" aria-pressed={isSel}
+                    className={`edit-bench-chip ${isSel ? 'edit-bench-chip--sel' : ''}`}
+                    onClick={() => touchBenchTeam(team.id)}>
+                    {team.team_name}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
       <AssignmentScheduleLinks key={stage.id} stage={stage} matches={matches} teamName={teamName} />

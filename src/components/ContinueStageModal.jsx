@@ -55,7 +55,7 @@ export default function ContinueStageModal({ stage, groups, groupTeams, matches,
   }
 
   return (
-    <Modal title={`Continuar desde ${stage.name}`} onClose={onClose} wide>
+    <Modal title={`Continuar desde ${stage.name}`} onClose={onClose} xwide>
       <div className="form-row">
         <label className="field"><span>Nombre de la nueva fase</span>
           <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
