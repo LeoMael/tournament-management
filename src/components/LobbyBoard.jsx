@@ -20,6 +20,8 @@ export default function LobbyBoard({
   teams,
   placements,
   kills,
+  absences = {},
+  onAbsence,
   pointsOf,
   config,
   onPlacement,
@@ -103,7 +105,7 @@ export default function LobbyBoard({
     return list.sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99) || a.name.localeCompare(b.name))
   }, [teams, placements, sortBy])
 
-  const placedCount = teams.filter((t) => placements[t.id] !== '' && placements[t.id] !== null && placements[t.id] !== undefined && Number(placements[t.id]) >= 1).length
+  const placedCount = teams.filter((t) => absences[t.id] || placements[t.id] !== '' && placements[t.id] !== null && placements[t.id] !== undefined && Number(placements[t.id]) >= 1).length
 
   return (
     <div className="tb-v2">
@@ -131,7 +133,7 @@ export default function LobbyBoard({
 
         <div className="tb-tools">
           <span className="tb-badge-count">
-            {placedCount}/{teams.length} asignados
+            {placedCount}/{teams.length} registrados
           </span>
 
           <div className="seg" role="group" aria-label="Ordenar">
@@ -201,6 +203,7 @@ export default function LobbyBoard({
             {displayTeams.map((t) => {
               const matched = isMatch(t, query)
               const rawPlace = placements[t.id]
+              const absent = Boolean(absences[t.id])
               const place = rawPlace !== '' && rawPlace !== null && rawPlace !== undefined ? Number(rawPlace) : null
               const k = Number(kills[t.id]) || 0
               const isDupe = place && duplicatePlaces.has(place)
@@ -208,7 +211,7 @@ export default function LobbyBoard({
 
               const hasValidPlace = place && place >= 1 && place <= 12
               const posPts = hasValidPlace ? (posTable[place - 1] ?? 0) : 0
-              const totalPts = hasValidPlace ? pointsOf(place, k) : null
+              const totalPts = absent ? 0 : hasValidPlace ? pointsOf(place, k) : null
 
               return (
                 <tr
@@ -223,6 +226,7 @@ export default function LobbyBoard({
                   <td>
                     <div className="tb-team-info">
                       <strong className="tb-team-name">{t.name}</strong>
+                      {onAbsence && <label className="hint"><input type="checkbox" checked={absent} onChange={(e) => onAbsence(t.id, e.target.checked)} /> Ausente · 0 puntos</label>}
                       {reviewPending[t.id] && <div className="hint">Pendiente: revisa puesto y kills <button type="button" className="btn btn--sm" disabled={!Number.isInteger(Number(placements[t.id])) || Number(placements[t.id]) < 1 || Number(placements[t.id]) > 12 || kills[t.id] === '' || !Number.isInteger(Number(kills[t.id]))} onClick={() => onReview(t.id)}>Confirmar revisión</button></div>}
                       <div className="tb-nicks" title="Integrantes registrados de la escuadra">
                         {t.players && t.players.length > 0 ? (
@@ -251,6 +255,7 @@ export default function LobbyBoard({
                         step="1"
                         inputMode="numeric"
                         className={`tb-input tb-input--place ${isDupe ? 'tb-input--dupe' : ''} ${isBooyah ? 'tb-input--booyah' : ''}`}
+                        disabled={absent}
                         value={rawPlace ?? ''}
                         placeholder="—"
                         onChange={(e) => onPlacement(t.id, e.target.value)}
@@ -267,6 +272,7 @@ export default function LobbyBoard({
                         step="1"
                         inputMode="numeric"
                         className="tb-input tb-input--kills"
+                        disabled={absent}
                         value={kills[t.id] ?? 0}
                         onChange={(e) => onKills(t.id, e.target.value)}
                         title="Kills (bajas de la escuadra)"
@@ -274,13 +280,13 @@ export default function LobbyBoard({
                     </div>
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    {hasValidPlace && !reviewPending[t.id] ? (
+                    {(hasValidPlace || absent) && !reviewPending[t.id] ? (
                       <div className="tb-pts-box">
                         <strong className={`tb-pts-total ${isBooyah ? 'tb-pts-total--gold' : ''}`}>
                           {totalPts}
                         </strong>
                         <small className="tb-pts-split" title={`${posPts} pts de posición + ${k * killPts} por kills`}>
-                          {posPts} + {k * killPts}
+                          {absent ? 'Ausente' : `${posPts} + ${k * killPts}`}
                         </small>
                       </div>
                     ) : (

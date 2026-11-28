@@ -4,7 +4,7 @@ import { useToast } from '../context/ToastContext'
 import { ErrorBox, Modal, PageHeader, Spinner, StatusBadge } from '../components/ui'
 import { GAME_LABEL, money } from '../lib/format'
 import { publicUrl } from '../lib/storage'
-import { computeStandings, teamPhases } from '../lib/standings'
+import { computeStandings, currentFfStandings, teamPhases } from '../lib/standings'
 import { resolveSlots } from '../lib/bracket'
 import { roomOfStage } from '../lib/rooms'
 import TeamPrizePayments from '../components/TeamPrizePayments'
@@ -157,8 +157,8 @@ export default function Teams() {
     const [regs, stages, matches, results, players, prizes, settings] = await Promise.all([
       supabase.from('registrations').select('id, game_key, team_name, logo_path, status, withdrawal_reason, institution, other_institution, professional_school').in('status', ['approved', 'withdrawn']),
       supabase.from('stages').select('id, game_key, type, name, position, created_at, config'),
-      supabase.from('matches').select('id, stage_id, team_a, team_b, score_a, score_b, status, winner_id'),
-      supabase.from('match_results').select('match_id, registration_id, placement, kills, points'),
+      supabase.from('matches').select('id, stage_id, round, team_a, team_b, score_a, score_b, status, winner_id'),
+      supabase.from('match_results').select('match_id, registration_id, placement, kills, points, absent'),
       supabase.from('players').select('registration_id, slot, is_substitute, nickname, game_player_id, server_id').order('slot'),
       supabase.from('prizes').select('game_key, place, label, amount, description').order('place'),
       supabase.from('tournament_settings').select('edition_id').eq('id', 1).single(),
@@ -185,7 +185,7 @@ export default function Teams() {
     const teams = data.regs.filter((t) => t.game_key === game)
     const stages = data.stages.filter((s) => s.game_key === game)
     return {
-      rows: computeStandings(teams, stages, data.matches, data.results),
+      rows: game === 'ff' ? currentFfStandings(teams, stages, data.matches, data.results) : computeStandings(teams, stages, data.matches, data.results),
       phases: teamPhases(teams, stages, data.matches, data.results),
       stageCount: stages.length,
     }
@@ -247,6 +247,7 @@ export default function Teams() {
       </div>
 
       <PodioSection top3={top3} prizes={data.prizes.filter((prize) => prize.game_key === game)} game={game} />
+      {game === 'ff' && <p className="hint">En fases con el reglamento actualizado, esta tabla muestra solo el acumulado de la última fase. La clasificatoria se conserva en Grupos y llaves y no se suma a la Gran Final.</p>}
 
       <div className="filter-bar">
         <div className="seg" role="group" aria-label="Juego">

@@ -4,7 +4,7 @@ import { shortDateTime } from '../lib/format'
 // Cruce con el resultado cargado ahí mismo:
 //  - BO1: un clic en el equipo ganador.
 //  - BO3 / BO5: un clic en el ganador y luego en el marcador (2–0, 2–1…).
-export default function MatchCard({ match, label, nameA, nameB, busy, onResult, onClear, onSchedule }) {
+export default function MatchCard({ match, label, nameA, nameB, busy, onResult, onClear, onSchedule, onAccess }) {
   const [picking, setPicking] = useState(null) // 'a' | 'b'
   const done = match.status === 'completed'
   const playable = Boolean(match.team_a && match.team_b) && !busy
@@ -51,6 +51,7 @@ export default function MatchCard({ match, label, nameA, nameB, busy, onResult, 
         </div>
       )}
       {!picking && playable && !done && <p className="bm-hint">Toca al ganador</p>}
+      {onAccess && !done && <button className="btn btn--sm" type="button" style={{ margin: 8 }} disabled={!playable} onClick={onAccess}>Acceso de sala</button>}
       {done && onClear && <button type="button" className="bm-clear" disabled={busy} onClick={onClear}>Deshacer resultado</button>}
     </div>
   )

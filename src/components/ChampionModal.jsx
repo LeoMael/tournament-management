@@ -1,19 +1,24 @@
 import { useState } from 'react'
 import { Modal } from './ui'
+import { compareBattleRoyale } from '../lib/standings'
 
 // Confirmar podio de ganadores (Top 3) de una fase Battle Royale.
 // Viene preseleccionado el top 3 según los puntos de la tabla; el admin puede confirmar o ajustar.
-export default function ChampionModal({ totals, teamName, current, currentPodium, pending, busy, onClose, onSave }) {
-  const defaultTop1 = currentPodium?.[0] ?? current ?? totals[0]?.id ?? null
-  const defaultTop2 = currentPodium?.[1] ?? totals[1]?.id ?? null
-  const defaultTop3 = currentPodium?.[2] ?? totals[2]?.id ?? null
+export default function ChampionModal({ totals, stage, teamName, current, currentPodium, pending, busy, onClose, onSave }) {
+  const prizeTie = Boolean(stage?.config?.br_tiebreak_mode) && totals.some((r, i) => i < 3 && totals[i + 1] && compareBattleRoyale(r, totals[i + 1], stage.config.br_tiebreak_mode) === 0)
+  const defaultTop1 = currentPodium?.[0] ?? current ?? (prizeTie ? null : totals[0]?.id) ?? null
+  const defaultTop2 = currentPodium?.[1] ?? (prizeTie ? null : totals[1]?.id) ?? null
+  const defaultTop3 = currentPodium?.[2] ?? (prizeTie ? null : totals[2]?.id) ?? null
 
   const [top1, setTop1] = useState(defaultTop1)
   const [top2, setTop2] = useState(defaultTop2)
   const [top3, setTop3] = useState(defaultTop3)
+  const [tiesResolved, setTiesResolved] = useState(false)
+  const chosen = [top1, top2, top3].filter(Boolean)
+  const valid = chosen.length === Math.min(3, totals.length) && new Set(chosen).size === chosen.length
 
   const handleSave = () => {
-    if (!top1) return
+    if (!valid || pending > 0 || prizeTie && !tiesResolved) return
     const podium = [top1, top2, top3].filter(Boolean)
     onSave(top1, podium)
   }
@@ -34,6 +39,7 @@ export default function ChampionModal({ totals, teamName, current, currentPodium
       <p className="hint">
         Verifica los tres puestos premiados del torneo. Vienen sugeridos automáticamente según la tabla acumulada.
       </p>
+      {prizeTie && <label className="check"><input type="checkbox" checked={tiesResolved} onChange={(e) => setTiesResolved(e.target.checked)} />Hay un empate que afecta premios. La partida adicional ya lo resolvió; seleccioné el podio según ese resultado, sin sumar puntos al acumulado.</label>}
 
       <div style={{ display: 'grid', gap: 12, margin: '14px 0' }}>
         {/* 1er Lugar */}
@@ -104,7 +110,7 @@ export default function ChampionModal({ totals, teamName, current, currentPodium
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button className="btn btn--primary" type="button" disabled={busy || !top1} onClick={handleSave}>
+        <button className="btn btn--primary" type="button" disabled={busy || pending > 0 || !valid || prizeTie && !tiesResolved} onClick={handleSave}>
           Confirmar podio oficial
         </button>
         {current && (

@@ -131,6 +131,10 @@ try {
   console.log('PASS team_roster_nicknames.sql')
   await db.exec(fs.readFileSync(root + 'tests/team_assignment_notices.sql', 'utf8'))
   console.log('PASS team_assignment_notices.sql')
+  await db.exec(fs.readFileSync(root + 'tests/mlbb_match_access.sql', 'utf8'))
+  console.log('PASS mlbb_match_access.sql')
+  await db.exec(fs.readFileSync(root + 'tests/ff_rules_attendance.sql', 'utf8'))
+  console.log('PASS ff_rules_attendance.sql')
 } finally {
   await db.close()
 }

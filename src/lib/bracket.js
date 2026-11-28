@@ -116,7 +116,7 @@ export function groupStandings(teamIds, matches) {
 }
 
 // Reglamento de Free Fire: 1.º 12 pts, 2.º 9, 3.º 8, … 9.º 2 y del 10.º al 12.º 1 pt; +1 por kill.
-export const DEFAULT_PLACEMENT_POINTS = [12, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1, 1]
+export const DEFAULT_PLACEMENT_POINTS = [12, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0]
 
 export function brPoints(placement, kills, config) {
   const table = config?.placement_points ?? DEFAULT_PLACEMENT_POINTS

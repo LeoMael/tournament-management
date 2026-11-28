@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
-import { battleRoyaleTotals } from '../lib/standings'
+import { battleRoyaleTotals, brTieDescription, compareBattleRoyale } from '../lib/standings'
 import { resolveSlots } from '../lib/bracket'
 import { lobbyState, roomOfStage, roomState, STATE_LABEL } from '../lib/rooms'
 import { shortDateTime } from '../lib/format'
@@ -16,7 +16,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
   const qualifyCount = Number(stage.config?.qualify_count) || 0
   const champion = stage.config?.champion
   const podium = stage.config?.podium || (champion ? [champion] : [])
-  const totals = battleRoyaleTotals(teams, results)
+  const totals = battleRoyaleTotals(teams, results, { stage, matches })
   const slots = resolveSlots(teams, roomOf, stage.config?.slot_of) // número fijo de cada equipo en su sala
 
   const toast = useToast()
@@ -96,20 +96,21 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
             const rowCls = isChamp ? 'row--champion' : isSilver ? 'row--silver' : isBronze ? 'row--bronze' : qualifyCount && i < qualifyCount ? 'row--qualify' : undefined
             return (
               <tr key={r.id} className={rowCls}>
-              <td>{i + 1}</td><td><span className="slot-chip">{slots[r.id]}</span></td><td>{teamName(r.id)}{isChamp && <span className="badge badge--phase-champion" style={{ marginLeft: 8 }}>Campeón</span>}{isSilver && <span className="badge badge--phase-silver" style={{ marginLeft: 8 }}>Subcampeón</span>}{isBronze && <span className="badge badge--phase-bronze" style={{ marginLeft: 8 }}>3.º Puesto</span>}</td>
+              <td>{i + 1}{stage.config?.br_tiebreak_mode && rows.some((other) => other.id !== r.id && compareBattleRoyale(r, other, stage.config.br_tiebreak_mode) === 0) && <small className="hint">Empate</small>}</td><td><span className="slot-chip">{slots[r.id]}</span></td><td>{teamName(r.id)}{isChamp && <span className="badge badge--phase-champion" style={{ marginLeft: 8 }}>Campeón</span>}{isSilver && <span className="badge badge--phase-silver" style={{ marginLeft: 8 }}>Subcampeón</span>}{isBronze && <span className="badge badge--phase-bronze" style={{ marginLeft: 8 }}>3.º Puesto</span>}</td>
               <td className="num">{r.played}</td><td className="num">{r.wins}</td><td className="num">{r.kills}</td><td className="num"><strong>{r.points}</strong></td>
             </tr>
           )
           })}</tbody>
         </table></div>
         {rows.length === 0 && <p className="empty">Sin equipos en esta sala.</p>}
-        {qualifyCount > 0 && <p className="hint" style={{ marginTop: 8 }}>{rooms > 1 ? `Pasan los ${qualifyCount} primeros de cada sala` : `Pasan los ${qualifyCount} primeros`} (en verde). Desempate: Booyahs y luego kills.</p>}
+        <p className="hint">Desempate: {brTieDescription(stage)} Los empates que afecten cupos o premios requieren una partida adicional según las bases.</p>
+        {qualifyCount > 0 && <p className="hint" style={{ marginTop: 8 }}>{rooms > 1 ? `Pasan los ${qualifyCount} primeros de cada sala` : `Pasan los ${qualifyCount} primeros`} (en verde, sujeto a resolver empates).</p>}
       </div>
     )
   } else {
     const match = matches.find((m) => m.id === view.matchId)
     const room = view.room
-    const placed = match ? results.filter((r) => r.match_id === match.id && roomOf(r.registration_id) === room).sort((a, b) => a.placement - b.placement) : []
+    const placed = match ? results.filter((r) => r.match_id === match.id && roomOf(r.registration_id) === room).sort((a, b) => (a.placement ?? Infinity) - (b.placement ?? Infinity) || 0) : []
     const placedIds = new Set(placed.map((r) => r.registration_id))
     const info = match ? roomInfo(match, room) : null
     const waiting = teams.filter((t) => roomOf(t.id) === room && !placedIds.has(t.id)).sort((a, b) => slots[a.id] - slots[b.id])
@@ -139,7 +140,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
           <thead><tr><th>Puesto</th><th>N.º</th><th>Equipo</th><th className="num">Kills</th><th className="num">Pts</th></tr></thead>
           <tbody>
             {placed.map((r) => (
-              <tr key={r.registration_id}><td><strong>{r.placement}</strong></td><td><span className="slot-chip">{slots[r.registration_id]}</span></td><td>{teamName(r.registration_id)}</td><td className="num">{r.kills}</td><td className="num"><strong>{Number(r.points)}</strong></td></tr>
+              <tr key={r.registration_id}><td><strong>{r.absent ? 'Ausente' : r.placement}</strong></td><td><span className="slot-chip">{slots[r.registration_id]}</span></td><td>{teamName(r.registration_id)}</td><td className="num">{r.kills}</td><td className="num"><strong>{Number(r.points)}</strong></td></tr>
             ))}
             {waiting.map((t) => (
               <tr key={t.id} className="row--waiting"><td>—</td><td><span className="slot-chip">{slots[t.id]}</span></td><td>{teamName(t.id)}</td><td className="num">—</td><td className="num">—</td></tr>
@@ -162,7 +163,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
         </div>
         <div className="tree-group">
           <span className="tree-title">Partidas
-            <button className="btn btn--sm" type="button" disabled={busy} onClick={onAddLobby}>+ Agregar</button>
+            <button className="btn btn--sm" type="button" disabled={busy || matches.length >= (stage.config?.br_tiebreak_mode === 'qualifier' ? 2 : stage.config?.br_tiebreak_mode === 'final' ? 3 : Infinity)} onClick={onAddLobby}>+ Agregar</button>
           </span>
           {matches.map((m) => {
             const expanded = rooms > 1 && open.has(m.id)

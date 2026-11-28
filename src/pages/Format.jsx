@@ -12,6 +12,7 @@ import RoomSizesEditor from '../components/RoomSizesEditor'
 import PointsModal from '../components/PointsModal'
 import BrStageBody from '../components/BrStageBody'
 import AssignmentScheduleLinks from '../components/AssignmentScheduleLinks'
+import MlbbMatchAccess from '../components/MlbbMatchAccess'
 import { lobbyState } from '../lib/rooms'
 import { GAME_LABEL, dateTime, toLocalInput } from '../lib/format'
 import { generateStage } from '../lib/generateStage'
@@ -39,7 +40,7 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
   const toast = useToast()
   const types = TYPES_BY_GAME[gameKey]
   const [form, setForm] = useState({
-    name: '', type: types[0], groups: 2, qualify_per_group: 2, best_of: 1, lobbies: 6,
+    name: '', type: types[0], groups: 2, qualify_per_group: 2, best_of: 1, lobbies: gameKey === 'ff' ? 2 : 6, br_tiebreak_mode: 'qualifier',
     placement: DEFAULT_PLACEMENT_POINTS.map(String), kill_points: '1', qualify_count: '',
   })
   // Equipos de cada sala (se reparten al azar con estos tamaños); con más de 12 equipos hacen falta varias salas.
@@ -60,10 +61,12 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
     if (form.type === 'groups') config = { ...config, qualify_per_group: Math.min(Number(form.qualify_per_group) || 1, maxQualify(ids.length, Number(form.groups))) }
     if (form.type === 'single_elim') config = { ...config, best_of_by_round: roundBo }
     if (form.type === 'battle_royale') {
+      if (gameKey === 'ff' && Number(form.lobbies) !== (form.br_tiebreak_mode === 'final' ? 3 : 2)) return toast.error('Las bases establecen 2 partidas clasificatorias o 3 en la Gran Final.')
       const pts = form.placement.map((v) => (v === '' ? NaN : Number(v)))
       if (pts.some((v) => !Number.isFinite(v) || v < 0)) return toast.error('Revisa los puntos por puesto: cada casilla debe tener un número.')
       if (!Number.isFinite(Number(form.kill_points)) || Number(form.kill_points) < 0) return toast.error('Puntos por kill inválidos.')
       config = { ...config, placement_points: pts, kill_points: Number(form.kill_points) }
+      if (gameKey === 'ff') config.br_tiebreak_mode = form.br_tiebreak_mode
       if (roomSizes.reduce((a, b) => a + b, 0) !== ids.length) return toast.error('Los equipos de las salas no suman el total de equipos.')
       if (roomSizes.length > 1) { config.rooms = roomSizes.length; config.room_of = distributeBySizes(ids, roomSizes) }
       config.slot_of = resolveSlots(teams, (id) => config.room_of?.[id] ?? 1, {})
@@ -129,6 +132,9 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
           </div>
         )}
         {form.type === 'single_elim' && <RoundFormat values={roundBo} onChange={setRoundBo} />}
+        {form.type === 'battle_royale' && (
+          <label className="field"><span>Desempate de la fase</span><select value={form.br_tiebreak_mode} onChange={(e) => setForm((old) => ({ ...old, br_tiebreak_mode: e.target.value, lobbies: e.target.value === 'final' ? 3 : 2 }))}><option value="qualifier">Clasificatoria: kills y última posición</option><option value="final">Gran Final: Booyahs, kills y última posición</option></select></label>
+        )}
         {form.type === 'battle_royale' && (
           <div className="nf-cols">
             <div className="nf-col">
@@ -210,6 +216,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
   const [openMatch, setOpenMatch] = useState(null)
   const [openRoom, setOpenRoom] = useState(1)
   const [schedulingMatch, setSchedulingMatch] = useState(null)
+  const [accessMatchId, setAccessMatchId] = useState(null)
   const [busyMatch, setBusyMatch] = useState(null)
   const [drawing, setDrawing] = useState(false)
   const [continuing, setContinuing] = useState(false)
@@ -342,6 +349,8 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
 
   // Battle Royale: agregar una partida al final y borrar solo las pendientes (renumerando las siguientes).
   const addLobby = async () => {
+    const limit = stage.config?.br_tiebreak_mode === 'qualifier' ? 2 : stage.config?.br_tiebreak_mode === 'final' ? 3 : Infinity
+    if (data.matches.length >= limit) return toast.error('Esta fase ya tiene sus partidas reglamentarias. El desempate excepcional no se suma a este acumulado.')
     setBusyMatch('lobby')
     const next = Math.max(0, ...data.matches.map((m) => m.round)) + 1
     const { error: err } = await supabase.from('matches').insert({ stage_id: stage.id, round: next, position: 0 })
@@ -497,6 +506,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     <MatchCard key={m.id} match={m} label={label} busy={busyMatch === m.id || editing}
       nameA={m.team_a ? teamName(m.team_a) : pendingLabel(m, 'a', matches, numbers)}
       nameB={m.team_b ? teamName(m.team_b) : pendingLabel(m, 'b', matches, numbers)}
+      onAccess={stage.game_key === 'mlbb' && !editing ? () => setAccessMatchId(m.id) : undefined}
       onResult={(sa, sb) => saveResult(m, sa, sb)} onClear={() => clearResult(m)} onSchedule={() => setSchedulingMatch(m)} />
   )
 
@@ -651,12 +661,12 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
           busy={busyMatch === 'rooms'} onClose={() => setEditingRooms(false)} onSave={saveRooms} />
       )}
       {choosingChampion && (
-        <ChampionModal totals={battleRoyaleTotals(allTeams, results)} teamName={teamName} current={stage.config?.champion} currentPodium={stage.config?.podium}
+        <ChampionModal totals={battleRoyaleTotals(allTeams, results, { stage, matches: data.matches })} stage={stage} teamName={teamName} current={stage.config?.champion} currentPodium={stage.config?.podium}
           pending={matches.filter((m) => m.status !== 'completed').length} busy={busyMatch === 'champion'}
           onClose={() => setChoosingChampion(false)} onSave={saveChampion} />
       )}
       {continuingBr && (
-        <ContinueBrModal stage={stage} totals={battleRoyaleTotals(allTeams, results)} teamName={teamName}
+        <ContinueBrModal stage={stage} totals={battleRoyaleTotals(allTeams, results, { stage, matches: data.matches })} teamName={teamName}
           pending={matches.filter((m) => m.status !== 'completed').length} nextPosition={nextPosition}
           onClose={() => setContinuingBr(false)} onCreated={(id) => { setContinuingBr(false); onContinued(id) }} />
       )}
@@ -667,6 +677,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
       {schedulingMatch && (
         <ScheduleModal match={schedulingMatch} title={`Horario · ${teamName(schedulingMatch.team_a)} vs ${teamName(schedulingMatch.team_b)}`} onClose={() => setSchedulingMatch(null)} onSaved={refresh} />
       )}
+      {accessMatchId && data.matches.some((m) => m.id === accessMatchId) && <MlbbMatchAccess key={accessMatchId} stage={stage} match={data.matches.find((m) => m.id === accessMatchId)} onClose={() => setAccessMatchId(null)} />}
       {openMatch && stage.type === 'battle_royale' && (
         <LobbyModal match={openMatch} stage={stage} teams={allTeams} results={results} initialRoom={openRoom} onClose={() => setOpenMatch(null)} onSaved={refresh} />
       )}

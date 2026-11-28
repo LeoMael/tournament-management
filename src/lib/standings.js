@@ -32,7 +32,7 @@ export function computeStandings(teams, stages, matches, results) {
     if (stageById.get(matchStage.get(r.match_id))?.type !== 'battle_royale') continue
     const row = rows.get(r.registration_id)
     if (!row) continue
-    row.played++
+    if (!r.absent) row.played++
     row.points += Number(r.points)
     row.kills += r.kills
     if (r.placement === 1) row.wins++
@@ -106,16 +106,56 @@ function roundLabel(round, total) {
   return `Ronda ${round}`
 }
 
-// Tabla general de una fase Battle Royale. Desempate (reglamento): puntos, más Booyahs, más kills.
-export function battleRoyaleTotals(teams, results) {
-  return teams.map((t) => {
-    const mine = results.filter((r) => r.registration_id === t.id)
+// Tabla de la fase: las reglas nuevas distinguen clasificatoria y final; las antiguas no se reinterpretan.
+export function battleRoyaleTotals(teams, results, { stage, matches = [] } = {}) {
+  const mode = stage?.game_key === 'ff' ? stage.config?.br_tiebreak_mode : null
+  const regulationRounds = mode === 'qualifier' ? 2 : mode === 'final' ? 3 : Infinity
+  const scopedMatches = stage ? matches.filter((m) => m.stage_id === stage.id && m.round <= regulationRounds) : matches
+  const matchIds = new Set(scopedMatches.map((m) => m.id))
+  const lastRound = mode ? regulationRounds : Math.max(0, ...scopedMatches.map((m) => m.round))
+  const lastIds = new Set(scopedMatches.filter((m) => m.round === lastRound).map((m) => m.id))
+  const rows = teams.map((t) => {
+    const mine = results.filter((r) => r.registration_id === t.id && (!stage || matchIds.has(r.match_id)))
+    const last = mine.find((r) => lastIds.has(r.match_id))
     return {
       id: t.id,
-      played: mine.length,
+      played: mine.filter((r) => !r.absent).length,
       points: mine.reduce((sum, r) => sum + Number(r.points), 0),
       kills: mine.reduce((sum, r) => sum + r.kills, 0),
       wins: mine.filter((r) => r.placement === 1).length,
+      ...(mode ? { lastPlacement: last && !last.absent && last.placement != null ? last.placement : null } : {}),
     }
-  }).sort((a, b) => b.points - a.points || b.wins - a.wins || b.kills - a.kills)
+  })
+  return rows.sort((a, b) => compareBattleRoyale(a, b, mode))
+}
+
+export function compareBattleRoyale(a, b, mode) {
+  if (mode === 'qualifier') return b.points - a.points || b.kills - a.kills || (a.lastPlacement ?? Infinity) - (b.lastPlacement ?? Infinity) || 0
+  if (mode === 'final') return b.points - a.points || b.wins - a.wins || b.kills - a.kills || (a.lastPlacement ?? Infinity) - (b.lastPlacement ?? Infinity) || 0
+  return b.points - a.points || b.wins - a.wins || b.kills - a.kills
+}
+
+export const brTieDescription = (stage) => stage.config?.br_tiebreak_mode === 'qualifier'
+  ? 'Puntos → kills acumuladas → posición en la última partida. Sin Booyahs como desempate.'
+  : stage.config?.br_tiebreak_mode === 'final'
+    ? 'Puntos → Booyahs → kills → posición en la última partida. Solo resultados de esta fase.'
+    : 'Regla anterior: puntos → Booyahs → kills.'
+
+// Vista general FF: la fase actual comienza en cero; no suma la clasificatoria a la final.
+// Las fases antiguas sin regla explícita conservan su comportamiento anterior.
+export function currentFfStandings(teams, stages, matches, results) {
+  const stage = stages.filter((s) => s.game_key === 'ff' && s.type === 'battle_royale')
+    .sort((a, b) => a.position - b.position || String(a.created_at).localeCompare(String(b.created_at))).at(-1)
+  if (!stage?.config?.br_tiebreak_mode) return computeStandings(teams, stages, matches, results)
+  const participants = teams.filter((t) => !stage.config.participants || stage.config.participants.includes(t.id))
+  const totals = battleRoyaleTotals(participants, results, { stage, matches })
+  const podium = stage.config.podium ?? []
+  totals.sort((a, b) => compareBattleRoyale(a, b, stage.config.br_tiebreak_mode)
+    || (podium.includes(a.id) ? podium.indexOf(a.id) : Infinity) - (podium.includes(b.id) ? podium.indexOf(b.id) : Infinity) || 0)
+  const stats = new Map(totals.map((r) => [r.id, r])), order = new Map(totals.map((r, i) => [r.id, i]))
+  let rank = 0
+  return [...teams].sort((a, b) => (a.status === 'withdrawn') - (b.status === 'withdrawn')
+    || (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity) || a.team_name.localeCompare(b.team_name))
+    .map((team) => ({ team, rank: team.status === 'withdrawn' ? null : ++rank, played: stats.get(team.id)?.played ?? 0,
+      points: stats.get(team.id)?.points ?? 0, kills: stats.get(team.id)?.kills ?? 0, wins: stats.get(team.id)?.wins ?? 0, losses: 0, diff: 0 }))
 }

@@ -32,6 +32,7 @@ REGLAS:
 3. Usa el total de kills de la escuadra si la captura lo muestra claramente. Si solo hay kills individuales, suma una vez las de los integrantes que realmente jugaron y aparecen en esa escuadra. Si falta parte de la escuadra o no se puede comprobar el total, deja null; no supongas cero, no dupliques el total sumándolo otra vez a las kills individuales, ni dupliques jugadores entre capturas solapadas.
 4. names_read debe mostrar los nombres realmente leídos. source identifica captura/fila. notes explica la asociación, si las kills son un total explícito o una suma (con su desglose), y cualquier duda. Un suplente registrado no debe contarse como un jugador adicional si no jugó. Si capturas se contradicen, deja unverified y describe el conflicto.
 5. Conserva exactamente los identificadores, la sala, las reglas, registration_id, slot, team_name y players de la plantilla. Incluye una fila por equipo de esta sala. No incluyas equipos de otra sala, fase o partida. No añadas teléfonos ni datos personales.
+6. No aparecer en las capturas no demuestra ausencia. Mantén unverified; la organización marcará Ausente manualmente cuando confirme que el equipo no participó. No inventes un puesto ni ceros para completar la nómina.
 
 SALIDA:
 Primero una tabla Markdown con 7 columnas: Slot | Equipo registrado | Nombres leídos | Puesto | Kills escuadra | Puntos | Observaciones.

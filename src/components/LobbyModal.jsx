@@ -54,6 +54,7 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
     return out
   })
   const [kills, setKills] = useState(() => Object.fromEntries(mine.map((r) => [r.registration_id, r.kills])))
+  const [absences, setAbsences] = useState(() => Object.fromEntries(mine.filter((r) => r.absent).map((r) => [r.registration_id, true])))
   const [busy, setBusy] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importSort, setImportSort] = useState(false)
@@ -85,6 +86,7 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
     if (busy || !ff || roomDone) return 'Esta sala ya está terminada o no admite cargar el borrador.'
     setPlacements((prev) => ({ ...prev, ...draft.placements }))
     setKills((prev) => ({ ...prev, ...draft.kills }))
+    setAbsences((prev) => ({ ...prev, ...Object.fromEntries(Object.keys(draft.placements).map((id) => [id, false])) }))
     setReviewPending((prev) => ({ ...prev, ...draft.pending }))
     setImportSort(true)
     setImportOpen(false)
@@ -94,13 +96,14 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
 
   // Estado de cada sala con lo que hay cargado ahora (antes de guardar).
   const draftResults = teams
-    .filter((t) => placements[t.id] !== '' && placements[t.id] !== null && placements[t.id] !== undefined && Number(placements[t.id]) >= 1)
+    .filter((t) => absences[t.id] || placements[t.id] !== '' && placements[t.id] !== null && placements[t.id] !== undefined && Number(placements[t.id]) >= 1)
     .map((t) => ({ match_id: match.id, registration_id: t.id }))
 
   const save = async () => {
     if (busy || importOpen) return
     if (teams.some((t) => reviewPending[t.id])) return toast.error('Resuelve y confirma los equipos importados pendientes, también en las otras salas.')
     for (const t of teams) {
+      if (absences[t.id]) continue
       const p = placements[t.id]
       if (p === '' || p == null) continue
       const k = Number(kills[t.id] ?? 0)
@@ -122,14 +125,14 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
     setBusy(true)
     try {
       const run = async (query) => { const res = await query; if (res.error) throw new Error(res.error.message) }
-      await run(supabase.from('match_results').delete().eq('match_id', match.id))
-
       const rows = teams
         .filter((t) => {
+          if (absences[t.id]) return true
           const p = placements[t.id]
           return p !== '' && p !== null && p !== undefined && Number(p) >= 1 && Number(p) <= 12
         })
         .map((t) => {
+          if (absences[t.id]) return { match_id: match.id, registration_id: t.id, placement: null, kills: 0, points: 0, absent: true }
           const place = Number(placements[t.id])
           const k = Number(kills[t.id]) || 0
           return {
@@ -141,11 +144,15 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
           }
         })
 
-      if (rows.length) await run(supabase.from('match_results').insert(rows))
-
-      // La partida queda terminada solo cuando TODAS sus salas terminaron.
-      const saved = rows.map((r) => ({ match_id: match.id, registration_id: r.registration_id }))
-      await run(supabase.from('matches').update({ status: lobbyState(stage, match.id, saved, teams) === 'done' ? 'completed' : 'scheduled' }).eq('id', match.id))
+      if (ff) {
+        await run(supabase.rpc('save_ff_match_results', { p_edition_id: stage.edition_id, p_match_id: match.id, p_results: rows,
+          p_expected_results: mine.map((r) => ({ registration_id: r.registration_id, placement: r.placement, kills: r.kills, points: Number(r.points), absent: r.absent ?? false })) }))
+      } else {
+        await run(supabase.from('match_results').delete().eq('match_id', match.id))
+        if (rows.length) await run(supabase.from('match_results').insert(rows))
+        const saved = rows.map((r) => ({ match_id: match.id, registration_id: r.registration_id }))
+        await run(supabase.from('matches').update({ status: lobbyState(stage, match.id, saved, teams) === 'done' ? 'completed' : 'scheduled' }).eq('id', match.id))
+      }
 
       toast.success('Partida guardada.')
       onSaved()
@@ -160,6 +167,7 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
     const roomTeams = inRoom(tab)
     if (!window.confirm(`¿Limpiar los puestos y kills de la Sala ${tab}?`)) return
     setReviewPending((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !roomTeams.some((t) => t.id === id))))
+    setAbsences((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !roomTeams.some((t) => t.id === id))))
     setPlacements((prev) => {
       const next = { ...prev }
       roomTeams.forEach((t) => { delete next[t.id] })
@@ -186,7 +194,7 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
       {rooms > 1 && (
         <div className="seg" role="tablist" aria-label="Salas" style={{ marginBottom: 12 }}>
           {list.map((r) => {
-            const count = inRoom(r).filter((t) => placements[t.id] !== '' && placements[t.id] !== null && placements[t.id] !== undefined && Number(placements[t.id]) >= 1).length
+            const count = inRoom(r).filter((t) => absences[t.id] || placements[t.id] !== '' && placements[t.id] !== null && placements[t.id] !== undefined && Number(placements[t.id]) >= 1).length
             const total = inRoom(r).length
             return (
               <button
@@ -221,6 +229,13 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
         }))}
         placements={placements}
         kills={kills}
+        absences={absences}
+        onAbsence={ff ? (id, absent) => {
+          setAbsences((prev) => ({ ...prev, [id]: absent }))
+          setPlacements((prev) => ({ ...prev, [id]: '' }))
+          setKills((prev) => ({ ...prev, [id]: 0 }))
+          setReviewPending((prev) => ({ ...prev, [id]: false }))
+        } : undefined}
         pointsOf={pointsOf}
         config={stage.config}
         onPlacement={(id, val) => setPlacements((prev) => ({ ...prev, [id]: val === '' ? '' : Number(val) }))}
