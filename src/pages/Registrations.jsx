@@ -41,7 +41,7 @@ function useReview(onChanged) {
   }, [user, toast, onChanged])
 }
 
-function Detail({ reg, startRejecting = false, onReview, onClose, onChanged }) {
+function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, whatsappTarget = 'web' }) {
   const toast = useToast()
   const { isAdmin } = useAuth()
   const [players, setPlayers] = useState(null)
@@ -169,7 +169,7 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged }) {
       ) : (
         <dl className="kv">
           <dt>{individualPayments ? 'Capitán' : 'Titular del comprobante'}</dt><dd>{reg.captain_name}</dd>
-          <dt>WhatsApp de contacto</dt><dd>{reg.captain_whatsapp} · <a href={whatsappUrl(reg.captain_whatsapp)} target="_blank" rel="noopener noreferrer">Abrir chat ↗</a>{reg.status === 'approved' && !rejecting && <div className="row-actions" style={{ marginTop: 8 }}><TeamConfirmationButton reg={reg} busy={busy} /></div>}</dd>
+          <dt>WhatsApp de contacto</dt><dd>{reg.captain_whatsapp} · <a href={whatsappUrl(reg.captain_whatsapp)} target="_blank" rel="noopener noreferrer">Abrir chat ↗</a>{reg.status === 'approved' && !rejecting && <div className="row-actions" style={{ marginTop: 8 }}><TeamConfirmationButton reg={reg} busy={busy} whatsappTarget={whatsappTarget} /></div>}</dd>
           <dt>Yape para premios</dt><dd>{reg.prize_yape_phone || 'No indicado'} {/^[0-9]{8,15}$/.test(reg.prize_yape_phone ?? '') && <button type="button" className="btn btn--sm" onClick={copyPrizeYape}>Copiar número</button>}</dd>
           <dt>Institución</dt><dd>{institutionLabel(reg)}</dd>
           <dt>Registrado</dt><dd>{dateTime(reg.created_at)}</dd>
@@ -237,6 +237,13 @@ export default function Registrations() {
   const [selected, setSelected] = useState(null)
   const [filters, setFilters] = useState({ game: '', status: '', q: '' })
   const [busyId, setBusyId] = useState(null)
+  const [whatsappTarget, setWhatsappTarget] = useState(() => {
+    try { return window.localStorage.getItem('ragnarok:team-whatsapp-target') === 'app' ? 'app' : 'web' } catch { return 'web' }
+  })
+  const changeWhatsAppTarget = (value) => {
+    setWhatsappTarget(value)
+    try { window.localStorage.setItem('ragnarok:team-whatsapp-target', value) } catch { /* Conserva la elección en memoria si se bloquea el almacenamiento. */ }
+  }
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.from('registrations').select('*').order('created_at', { ascending: false })
@@ -295,6 +302,13 @@ export default function Registrations() {
         actions={<button className="btn" onClick={exportCsv} type="button" disabled={!visible.length}>Exportar CSV</button>} />
       <TeamListVisibility />
       <div className="filter-bar">
+        <span className="hint">Abrir WhatsApp en:</span>
+        <div className="seg" role="group" aria-label="Dónde abrir las confirmaciones de WhatsApp">
+          {[['app', 'Aplicación instalada'], ['web', 'Navegador']].map(([value, label]) => <button key={value} type="button" className={`seg-btn ${whatsappTarget === value ? 'seg-btn--on' : ''}`} aria-pressed={whatsappTarget === value} onClick={() => changeWhatsAppTarget(value)}>{label}</button>)}
+        </div>
+        <small className="hint">Para MLBB y Free Fire. Tú confirmas el envío en WhatsApp.{whatsappTarget === 'app' && ' Si no abre la aplicación, elige Navegador.'}</small>
+      </div>
+      <div className="filter-bar">
         <input aria-label="Buscar" placeholder="Buscar equipo, capitán o WhatsApp…" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
         <div className="seg" role="group" aria-label="Juego">
           {[['', 'Todos'], ['mlbb', 'MLBB'], ['ff', 'Free Fire']].map(([value, label]) => (
@@ -334,7 +348,7 @@ export default function Registrations() {
                   <td>
                     <div className="row-actions row-actions--end">
                       <button className="btn btn--sm" onClick={() => setSelected({ reg: r })} type="button">Ver</button>
-                      <TeamConfirmationButton reg={r} busy={busyId === r.id} />
+                      <TeamConfirmationButton reg={r} busy={busyId === r.id} whatsappTarget={whatsappTarget} />
                       {r.status !== 'approved' && <button className="btn btn--sm btn--ok" disabled={busyId === r.id} onClick={() => quickApprove(r)} type="button">Aprobar</button>}
                       {r.status !== 'rejected' && r.status !== 'withdrawn' && <button className="btn btn--sm btn--bad" onClick={() => setSelected({ reg: r, reject: true })} type="button">Rechazar</button>}
                     </div>
@@ -346,7 +360,7 @@ export default function Registrations() {
         </table>
         {visible.length === 0 && <p className="empty">No hay inscripciones con esos filtros.</p>}
       </div>
-      {selected && <Detail key={`${selected.reg.id}-${selected.reject ? 'r' : 'v'}`} reg={selected.reg} startRejecting={Boolean(selected.reject)} onReview={review} onClose={() => setSelected(null)} onChanged={load} />}
+      {selected && <Detail key={`${selected.reg.id}-${selected.reject ? 'r' : 'v'}`} reg={selected.reg} startRejecting={Boolean(selected.reject)} onReview={review} onClose={() => setSelected(null)} onChanged={load} whatsappTarget={whatsappTarget} />}
     </>
   )
 }

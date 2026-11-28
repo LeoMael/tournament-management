@@ -1,8 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { teamConfirmationLink } from '../src/lib/teamWhatsApp.js'
+import { whatsappLaunchUrl } from '../src/lib/whatsappLaunch.js'
 
 const registration = { status: 'approved', game_key: 'mlbb', team_name: '꧁Team & + ñ꧂', captain_name: 'Capitán + & ñ', captain_whatsapp: '987654321', prize_yape_phone: '912345678' }
+
+test('ambos juegos abren la aplicación con el mismo mensaje y WhatsApp de contacto, sin usar el Yape', () => {
+  for (const game_key of ['mlbb', 'ff']) {
+    const original = teamConfirmationLink({ ...registration, game_key })
+    const web = new URL(original), app = new URL(whatsappLaunchUrl(original, 'app'))
+    assert.equal(app.protocol, 'whatsapp:')
+    assert.equal(app.searchParams.get('phone'), '51987654321')
+    assert.equal(app.searchParams.get('text'), web.searchParams.get('text'))
+    assert.equal(whatsappLaunchUrl(original, 'web'), original)
+  }
+})
 
 test('confirmación MLBB abre el número del capitán con equipo y juego correctos', () => {
   const link = new URL(teamConfirmationLink(registration))
