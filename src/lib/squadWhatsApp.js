@@ -1,4 +1,5 @@
 import { whatsappPhone } from './soloWhatsApp.js'
+import { brRoomLabel } from './rooms.js'
 
 export function squadAccessLink({ stage, match, room, team, slot, access, closed = false }) {
   const phone = whatsappPhone(team?.captain_whatsapp)
@@ -9,13 +10,19 @@ export function squadAccessLink({ stage, match, room, team, slot, access, closed
     || match.status === 'completed' || !assigned || !Number.isInteger(slot) || slot < 1 || slot > 12
     || stage.config?.participants && !stage.config.participants.includes(team.id)
     || access?.match_id !== match.id || access?.room_no !== room || !access.game_room_id?.trim() || !access.room_password?.trim()) return null
+  const configured = Number(stage.config?.lobbies)
+  const total = stage.config?.br_tiebreak_mode === 'qualifier' ? 2 : stage.config?.br_tiebreak_mode === 'final' ? 3
+    : Number.isInteger(configured) && configured >= match.round && configured <= 20 ? configured : null
+  const group = rooms === 1 && stage.config?.br_tiebreak_mode === 'final' ? 'GRAN FINAL' : brRoomLabel(stage, room).toUpperCase()
   const lines = [
     'Acceso para *' + team.team_name + '*',
+    '', '*' + group + ' · PARTIDA ' + match.round + (total ? ' DE ' + total : '') + '*',
     '', '*SLOT: ' + String(slot).padStart(2, '0') + '*',
     'ID: ' + access.game_room_id, 'Contraseña: ' + access.room_password,
-    '', stage.name + ' · Partida ' + match.round + ' · Sala ' + room,
   ]
   if (match.scheduled_at && Number.isFinite(new Date(match.scheduled_at).getTime())) lines.push(new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date(match.scheduled_at)) + ' (Perú)')
-  lines.push('', '*Toda la escuadra debe ocupar ESTRICTAMENTE el slot ' + String(slot).padStart(2, '0') + '.*', 'No compartan el acceso con personas ajenas al equipo.')
+  lines.push('', '*Toda la escuadra debe ocupar ESTRICTAMENTE el slot ' + String(slot).padStart(2, '0') + '.*')
+  if (total && match.round < total) lines.push('', 'Se disputarán *' + total + ' partidas*, con *10 minutos de descanso entre ' + (total === 2 ? 'ambas' : 'ellas') + '*. El acceso a la ' + (total === 2 ? 'segunda' : 'siguiente partida') + ' se enviará por este chat.')
+  lines.push('', 'No compartan el acceso con personas ajenas al equipo.')
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'))
 }

@@ -11,8 +11,29 @@ const context = {
 test('acceso de escuadras se dirige al capitán con slot, partida y sala exactos', () => {
   const link = new URL(squadAccessLink(context)), message = link.searchParams.get('text')
   assert.equal(link.pathname, '/51987654321')
-  for (const part of ['SLOT: 04', 'Partida 3', 'Sala 2', 'Equipo & +', 'ID: 123456', 'Contraseña: a&+ ñ', 'Perú', 'Toda la escuadra debe ocupar ESTRICTAMENTE el slot 04.']) assert.ok(message.includes(part))
+  for (const part of ['SLOT: 04', 'GRUPO B · PARTIDA 3', 'Equipo & +', 'ID: 123456', 'Contraseña: a&+ ñ', 'Perú', 'Toda la escuadra debe ocupar ESTRICTAMENTE el slot 04.']) assert.ok(message.includes(part))
   assert.ok(message.includes('*SLOT: 04*\nID: 123456\nContraseña: a&+ ñ'))
+})
+
+test('clasificatoria anuncia dos partidas y descanso solo antes de la segunda', () => {
+  const stage = { ...context.stage, config: { ...context.stage.config, br_tiebreak_mode: 'qualifier', lobbies: 2 } }
+  const message = (round) => new URL(squadAccessLink({ ...context, stage, match: { ...context.match, round } })).searchParams.get('text')
+  assert.match(message(1), /GRUPO B · PARTIDA 1 DE 2/)
+  assert.match(message(1), /Se disputarán \*2 partidas\*, con \*10 minutos de descanso entre ambas\*/)
+  assert.match(message(1), /El acceso a la segunda se enviará por este chat/)
+  assert.match(message(2), /GRUPO B · PARTIDA 2 DE 2/)
+  assert.doesNotMatch(message(2), /descanso|segunda se enviará/)
+  assert.match(message(2), /ESTRICTAMENTE el slot 04/)
+})
+
+test('gran final usa tres partidas y no promete otro acceso después de la última', () => {
+  const stage = { ...context.stage, config: { ...context.stage.config, rooms: 1, br_tiebreak_mode: 'final', lobbies: 3 } }
+  const message = (round) => new URL(squadAccessLink({ ...context, stage, room: 1, access: { ...context.access, room_no: 1 }, match: { ...context.match, round } })).searchParams.get('text')
+  assert.match(message(1), /GRAN FINAL · PARTIDA 1 DE 3/)
+  assert.match(message(2), /3 partidas/)
+  assert.match(message(2), /siguiente partida/)
+  assert.match(message(3), /GRAN FINAL · PARTIDA 3 DE 3/)
+  assert.doesNotMatch(message(3), /descanso|siguiente partida/)
 })
 test('no prepara acceso de otra sala, fase, partida, edición, no aprobados o partidas terminadas', () => {
   for (const patch of [
