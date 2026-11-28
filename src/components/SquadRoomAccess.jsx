@@ -6,13 +6,14 @@ import { squadAccessLink } from '../lib/squadWhatsApp'
 import { brRoomLabel } from '../lib/rooms'
 import './SquadRoomAccess.css'
 
-export default function SquadRoomAccess({ stage, match, room, teams, slots, closed, busy }) {
+export default function SquadRoomAccess({ stage, match, room, teams, slots, closed, busy, expanded = false, onEditing }) {
   const toast = useToast()
   const [access, setAccess] = useState(null), [counts, setCounts] = useState({}), [captains, setCaptains] = useState([])
   const [gameId, setGameId] = useState(''), [password, setPassword] = useState(''), [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [error, setError] = useState(''), [dirty, setDirty] = useState(false)
   const dirtyRef = useRef(false), version = useRef(0)
   const idsKey = JSON.stringify(teams.map((t) => t.id).sort())
+  useEffect(() => { onEditing?.({ dirty, saving }) }, [dirty, saving, onEditing])
   useEffect(() => {
     let active = true, refreshing = false
     const refresh = async () => {
@@ -56,7 +57,7 @@ export default function SquadRoomAccess({ stage, match, room, teams, slots, clos
     if (problem) toast.error('No se guardó el contador de acceso: ' + problem.message)
     else setCounts((previous) => ({ ...previous, [team.id]: Math.max(previous[team.id] ?? 0, data.click_count) }))
   }
-  return <details className="ff-room-access">
+  return <details className="ff-room-access" open={expanded || undefined}>
     <summary>Acceso por WhatsApp · {brRoomLabel(stage, room)} · Partida {match.round}</summary>
     <form onSubmit={save} className="ff-room-access-fields">
       <label className="field">ID de la sala<input maxLength={100} required autoComplete="off" value={gameId} disabled={busy || saving || loading || closed} onChange={(e) => change(setGameId, e.target.value)} /></label>

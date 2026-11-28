@@ -14,6 +14,7 @@ import BrStageBody from '../components/BrStageBody'
 import AssignmentScheduleLinks from '../components/AssignmentScheduleLinks'
 import MlbbMatchAccess from '../components/MlbbMatchAccess'
 import MlbbMatchNoticeModal from '../components/MlbbMatchNoticeModal'
+import FfSquadAccessModal from '../components/FfSquadAccessModal'
 import { lobbyState } from '../lib/rooms'
 import { GAME_LABEL, dateTime, toLocalInput } from '../lib/format'
 import { generateStage } from '../lib/generateStage'
@@ -219,6 +220,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
   const [schedulingMatch, setSchedulingMatch] = useState(null)
   const [accessMatchId, setAccessMatchId] = useState(null)
   const [noticeMatchId, setNoticeMatchId] = useState(null)
+  const [showFfAccess, setShowFfAccess] = useState(false)
   const [busyMatch, setBusyMatch] = useState(null)
   const [drawing, setDrawing] = useState(false)
   const [continuing, setContinuing] = useState(false)
@@ -743,6 +745,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
             <>
               <button className="btn" onClick={() => setEditingPoints(true)} type="button">Puntos</button>
               <button className="btn" onClick={() => setEditingRooms(true)} type="button">Salas ({Number(stage.config?.rooms) || 1})</button>
+              {stage.game_key === 'ff' && <button className="btn btn--ok" type="button" onClick={() => setShowFfAccess(true)}>Accesos de sala</button>}
               <button className="btn btn--gold" onClick={() => setChoosingChampion(true)} type="button">{stage.config?.champion ? 'Editar podio oficial' : 'Confirmar podio (Top 3)'}</button>
               <button className="btn btn--cta" onClick={() => setContinuingBr(true)} type="button">Continuar fase <span aria-hidden="true">→</span></button>
             </>
@@ -848,6 +851,9 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
         <ScheduleModal match={schedulingMatch} title={`Horario · ${teamName(schedulingMatch.team_a)} vs ${teamName(schedulingMatch.team_b)}`} onClose={() => setSchedulingMatch(null)} onSaved={refresh} />
       )}
       {accessMatchId && data.matches.some((m) => m.id === accessMatchId) && <MlbbMatchAccess key={accessMatchId} stage={stage} match={data.matches.find((m) => m.id === accessMatchId)} onClose={() => setAccessMatchId(null)} />}
+      {showFfAccess && stage.game_key === 'ff' && stage.type === 'battle_royale' && (
+        <FfSquadAccessModal stage={stage} matches={data.matches} teams={allTeams} results={results} onClose={() => setShowFfAccess(false)} />
+      )}
       {noticeMatchId && data.matches.some((m) => m.id === noticeMatchId) && (
         <MlbbMatchNoticeModal key={noticeMatchId} stage={stage} match={data.matches.find((m) => m.id === noticeMatchId)} matches={data.matches} numbers={numbers} teamsById={teamsById} onClose={() => setNoticeMatchId(null)} />
       )}
