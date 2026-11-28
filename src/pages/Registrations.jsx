@@ -10,6 +10,7 @@ import { publicUrl, removeFile, signedReceiptUrl } from '../lib/storage'
 import TeamConfirmationButton from '../components/TeamConfirmationButton'
 import TeamListVisibility from '../components/TeamListVisibility'
 import TeamRoster from '../components/TeamRoster'
+import { prepareTeamLogoZip, saveLogoDownload, teamLogoFilename } from '../lib/teamLogoExports'
 
 const institutionLabel = (r) => [r.institution === 'UNAP' ? 'UNAP' : r.other_institution ?? 'Otra', r.professional_school].filter(Boolean).join(' · ')
 
@@ -54,6 +55,7 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
   const [note, setNote] = useState(reg.observation ?? '')
   const [savedNote, setSavedNote] = useState(reg.observation ?? '')
   const [imgBroken, setImgBroken] = useState(false)
+  const [downloadingLogo, setDownloadingLogo] = useState(false)
   const [edit, setEdit] = useState({ team_name: reg.team_name, captain_name: reg.captain_name, captain_whatsapp: reg.captain_whatsapp, prize_yape_phone: reg.prize_yape_phone ?? '' })
   const isPdf = reg.receipt_path?.endsWith('.pdf')
   const individualPayments = reg.registration_origin === 'individual'
@@ -115,6 +117,19 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
     catch { toast.error('No se pudo copiar. Selecciona el número para copiarlo manualmente.') }
   }
 
+  const downloadLogo = async () => {
+    if (!logo || downloadingLogo) return
+    setDownloadingLogo(true)
+    try {
+      const response = await fetch(logo)
+      if (!response.ok) throw new Error('No se pudo descargar el logo. Comprueba que el archivo siga disponible.')
+      const blob = await response.blob()
+      if (!blob.size) throw new Error('El logo está vacío.')
+      saveLogoDownload(blob, teamLogoFilename(reg, blob.type))
+    } catch (problem) { toast.error(problem.message || 'No se pudo descargar el logo. Inténtalo de nuevo.') }
+    finally { setDownloadingLogo(false) }
+  }
+
   const remove = async () => {
     if (!window.confirm(`¿Eliminar definitivamente la inscripción de "${reg.team_name}"? Esta acción no se puede deshacer.`)) return
     setBusy(true)
@@ -151,6 +166,8 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
     <Modal title={reg.team_name} onClose={onClose} footer={footer} wide>
       <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
         {logo && <img src={logo} alt="" className="logo-thumb" />}
+        {logo && <button className="btn btn--sm" type="button" disabled={busy || downloadingLogo} onClick={downloadLogo}>{downloadingLogo ? 'Descargando…' : 'Descargar logo'}</button>}
+        {!logo && <small className="hint">Sin logo registrado</small>}
         <span className={`tag tag--${reg.game_key}`}>{GAME_LABEL[reg.game_key]}</span>
         <StatusBadge status={reg.status} />
         <strong>{money(reg.amount_due)}</strong>
@@ -218,6 +235,9 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
 }
 
 export default function Registrations() {
+  const [downloadingLogos, setDownloadingLogos] = useState(false)
+  const [logoReport, setLogoReport] = useState('')
+  const toast = useToast()
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(null)
   const [selected, setSelected] = useState(null)
@@ -280,12 +300,30 @@ export default function Registrations() {
       ]))
   }
 
+  const exportLogos = async () => {
+    if (downloadingLogos) return
+    const teams = [...visible], game = filters.game
+    setDownloadingLogos(true); setLogoReport('')
+    try {
+      const result = await prepareTeamLogoZip(teams, async (team) => {
+        const response = await fetch(publicUrl('team-logos', team.logo_path), { signal: AbortSignal.timeout(20000) })
+        if (!response.ok) throw new Error('Logo no disponible')
+        return response.blob()
+      })
+      setLogoReport(`${result.included} logos preparados · ${result.omitted.length} equipos sin logo · ${result.failed.length} archivos no descargados. Según los filtros al iniciar la descarga.`)
+      if (!result.bytes) { toast.error('No hay logos disponibles para descargar con estos filtros.'); return }
+      saveLogoDownload(new Blob([result.bytes], { type: 'application/zip' }), `logos-${game === 'ff' ? 'FF' : game === 'mlbb' ? 'MLBB' : 'equipos'}.zip`)
+    } catch (problem) { toast.error(problem.message || 'No se pudo preparar el ZIP de logos.') }
+    finally { setDownloadingLogos(false) }
+  }
+
   if (error) return <ErrorBox error={error} />
   if (!rows) return <Spinner />
   return (
     <>
       <PageHeader eyebrow="Inscripciones" title="Equipos inscritos" subtitle={`${visible.length} de ${rows.length} equipos`}
-        actions={<button className="btn" onClick={exportCsv} type="button" disabled={!visible.length}>Exportar CSV</button>} />
+        actions={<div className="row-actions"><button className="btn" type="button" disabled={!visible.length || downloadingLogos} onClick={exportLogos} title="Descargar los logos de los equipos visibles, separados por juego">{downloadingLogos ? 'Preparando ZIP…' : 'Descargar logos ZIP'}</button><button className="btn" onClick={exportCsv} type="button" disabled={!visible.length}>Exportar CSV</button></div>} />
+      {logoReport && <p className="hint" role="status">{logoReport}</p>}
       <TeamListVisibility />
       <div className="filter-bar">
         <span className="hint">Abrir WhatsApp en:</span>
