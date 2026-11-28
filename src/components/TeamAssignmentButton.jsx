@@ -37,7 +37,7 @@ export default function TeamAssignmentButton({ registration, assignments, whatsa
     {options.length > 1 && <select style={{ maxWidth: 200 }} aria-label={`Asignación de ${registration.team_name}`} value={selected} disabled={sending || busy} onChange={(e) => setSelected(e.target.value)}>
       <option value="">Elegir asignación</option>{options.map((a) => <option key={a.link_id} value={a.link_id}>{a.stage_name} · {a.event_title} · {dateTime(a.starts_at)}</option>)}
     </select>}
-    <button className="btn btn--sm" type="button" disabled={sending || busy || !context || !teamAssignmentLink(context)} title={context ? `${context.event_title} · ${dateTime(context.starts_at)}` : reason} onClick={send}>{sending ? 'Preparando…' : registration.game_key === 'ff' ? 'Informar grupo' : 'Informar bloque'}</button>
+    <button className="btn btn--sm" type="button" disabled={sending || busy || !context || !teamAssignmentLink(context)} title={context ? teamAssignmentLink(context) ? `${context.event_title} · ${dateTime(context.starts_at)}` : 'Revisa el slot y el contacto. Para incluir slots FF aplica la migración 042.' : reason} onClick={send}>{sending ? 'Preparando…' : registration.game_key === 'ff' ? 'Informar grupo' : 'Informar bloque'}</button>
     <span className="hint" title="Clics para esta asignación y horario">{context?.click_count ?? 0}</span>
   </span>
 }

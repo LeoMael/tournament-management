@@ -8,7 +8,7 @@ try {
   const { default: Button } = await server.ssrLoadModule('/src/components/TeamAssignmentButton.jsx')
   const { ToastProvider } = await server.ssrLoadModule('/src/context/ToastContext.jsx')
   const reg = { id: 'team', status: 'approved', game_key: 'ff', edition_id: 'edition' }
-  const context = { registration_id: 'team', game_key: 'ff', link_id: 'link', team_name: 'Equipo A', stage_name: 'Clasificatoria', event_title: 'Grupo A', starts_at: '2026-11-28T19:00:00-05:00', whatsapp: '987654321', click_count: 2 }
+  const context = { registration_id: 'team', game_key: 'ff', link_id: 'link', team_name: 'Equipo A', stage_name: 'Clasificatoria', event_title: 'Grupo A', starts_at: '2026-11-28T19:00:00-05:00', whatsapp: '987654321', slot: 1, click_count: 2 }
   const render = (items, props = {}) => renderToStaticMarkup(React.createElement(ToastProvider, null,
     React.createElement(Button, { registration: reg, assignments: { items, refresh() {}, loading: false, error: '' }, whatsappTarget: 'web', busy: false, ...props })))
   const ready = render([context])

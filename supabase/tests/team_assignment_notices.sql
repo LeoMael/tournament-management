@@ -11,7 +11,7 @@ begin
     values('mlbb','Mobile A','Titular','987654323','Otra',gen_random_uuid()::text||'.png',20,'approved') returning id into c;
   insert into registrations(game_key,team_name,captain_name,captain_whatsapp,institution,receipt_path,amount_due,status)
     values('mlbb','Mobile B','Titular','987654324','Otra',gen_random_uuid()::text||'.png',20,'approved') returning id into d;
-  insert into stages(game_key,name,type,config) values('ff','Clasificatoria','battle_royale',jsonb_build_object('rooms',2,'participants',jsonb_build_array(a,b),'room_of',jsonb_build_object(a::text,1,b::text,2))) returning id into fs;
+  insert into stages(game_key,name,type,config) values('ff','Clasificatoria','battle_royale',jsonb_build_object('rooms',2,'participants',jsonb_build_array(a,b),'room_of',jsonb_build_object(a::text,1,b::text,2),'slot_of',jsonb_build_object(a::text,1,b::text,1))) returning id into fs;
   insert into matches(stage_id,round,position) values(fs,1,0) returning id into ft;
   insert into matches(stage_id,round,position) values(fs,2,0);
   insert into stages(game_key,name,type) values('mlbb','Eliminatorias','single_elim') returning id into ms;

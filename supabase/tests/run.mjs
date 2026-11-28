@@ -135,6 +135,8 @@ try {
   console.log('PASS mlbb_match_access.sql')
   await db.exec(fs.readFileSync(root + 'tests/ff_rules_attendance.sql', 'utf8'))
   console.log('PASS ff_rules_attendance.sql')
+  await db.exec(fs.readFileSync(root + 'tests/ff_assignment_slot.sql', 'utf8'))
+  console.log('PASS ff_assignment_slot.sql')
 } finally {
   await db.close()
 }
