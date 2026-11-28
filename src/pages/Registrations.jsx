@@ -9,6 +9,7 @@ import { downloadCsv } from '../lib/csv'
 import { publicUrl, removeFile, signedReceiptUrl } from '../lib/storage'
 import TeamConfirmationButton from '../components/TeamConfirmationButton'
 import TeamListVisibility from '../components/TeamListVisibility'
+import TeamRoster from '../components/TeamRoster'
 
 const institutionLabel = (r) => [r.institution === 'UNAP' ? 'UNAP' : r.other_institution ?? 'Otra', r.professional_school].filter(Boolean).join(' · ')
 
@@ -178,22 +179,7 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
       )}
       {!individualPayments && <p className="hint">El titular del comprobante es quien pagó la inscripción; no identifica necesariamente al titular del Yape receptor. WhatsApp y Yape se corrigen por separado.</p>}
 
-      <div>
-        <h3 style={{ fontSize: '.9rem', marginBottom: '.5rem' }}>Roster</h3>
-        {!players ? <Spinner /> : (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>#</th><th>Rol</th><th>Nickname</th><th>ID</th>{players.some((p) => p.server_id) && <th>Server</th>}</tr></thead>
-              <tbody>
-                {players.map((p) => (
-                  <tr key={p.id}><td>{p.slot}</td><td>{p.is_substitute ? 'Suplente' : p.slot === 1 ? 'Capitán' : 'Titular'}</td>
-                    <td>{p.nickname}</td><td>{p.game_player_id}</td>{players.some((x) => x.server_id) && <td>{p.server_id}</td>}</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <TeamRoster registration={reg} players={players} canEdit={isAdmin && !editing && !rejecting} busy={busy} onBusyChange={setBusy} onPlayersChange={setPlayers} onChanged={onChanged} />
 
       <div>
         <h3>Comprobante de pago</h3>
