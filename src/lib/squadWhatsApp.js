@@ -22,7 +22,7 @@ export function squadAccessLink({ stage, match, room, team, slot, access, closed
   ]
   if (match.scheduled_at && Number.isFinite(new Date(match.scheduled_at).getTime())) lines.push(new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date(match.scheduled_at)) + ' (Perú)')
   lines.push('', '*Toda la escuadra debe ocupar ESTRICTAMENTE el slot ' + String(slot).padStart(2, '0') + '.*')
-  if (total && match.round < total) lines.push('', 'Se disputarán *' + total + ' partidas*, con *10 minutos de descanso entre ' + (total === 2 ? 'ambas' : 'ellas') + '*. El acceso a la ' + (total === 2 ? 'segunda' : 'siguiente partida') + ' se enviará por este chat.')
+  if (total && match.round < total) lines.push('', 'Se disputarán *' + total + ' partidas en esta misma sala*, con *10 minutos de descanso entre ' + (total === 2 ? 'ambas' : 'cada partida') + '*. Se mantendrán el mismo ID y contraseña. *Al finalizar cada descanso, toda la escuadra deberá estar lista en su slot para continuar.*')
   lines.push('', 'No compartan el acceso con personas ajenas al equipo.')
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n'))
 }
