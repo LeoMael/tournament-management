@@ -158,7 +158,7 @@ export default function LobbyBoard({
             className={`btn btn--sm ${copiedAi ? 'btn--ai-done' : 'btn--ai'}`}
             onClick={handleCopyForAI}
             disabled={aiLoading}
-            title="Copiar prompt y lista de jugadores (titulares y suplentes) para enviar a la IA con la captura de la partida"
+            title="Copiar nómina y catálogo de todas las partidas de este grupo. En el mismo chat de IA indica qué partida muestran las capturas."
           >
             {copiedAi ? 'Copiado para IA' : 'Copiar para IA'}
           </button>}

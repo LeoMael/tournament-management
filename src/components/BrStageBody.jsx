@@ -21,6 +21,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
   const [copiedAi, setCopiedAi] = useState(false)
 
   const copyRoomForAi = async (room, match) => {
+    if (!match) return toast.error('Crea las partidas de esta fase antes de copiar el prompt.')
     const roomTeams = teams.filter((t) => roomOf(t.id) === room)
     if (!roomTeams.length) return toast.error('No hay equipos en esta sala.')
 
@@ -38,11 +39,10 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
       playersByTeam.set(p.registration_id, [...(playersByTeam.get(p.registration_id) ?? []), p])
     })
 
-    const promptText = squadAiPrompt({ stage, match, room, teams: roomTeams.map((t) => ({
-      id: t.id, name: teamName(t.id), slot: slots[t.id], players: playersByTeam.get(t.id) ?? [],
-    })) })
-
     try {
+      const promptText = squadAiPrompt({ stage, match, matches, room, teams: roomTeams.map((t) => ({
+        id: t.id, name: teamName(t.id), slot: slots[t.id], players: playersByTeam.get(t.id) ?? [],
+      })) })
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(promptText)
       } else {
@@ -57,10 +57,10 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
         document.body.removeChild(ta)
       }
       setCopiedAi(true)
-      toast.success('Lista de sala y prompt copiados al portapapeles.')
+      toast.success('Prompt del grupo copiado con todas sus partidas. Indica a la IA qué partida muestran las capturas.')
       setTimeout(() => setCopiedAi(false), 3000)
-    } catch {
-      toast.error('No se pudo copiar automáticamente al portapapeles.')
+    } catch (problem) {
+      toast.error(problem.message || 'No se pudo copiar automáticamente al portapapeles.')
     }
   }
 
@@ -80,6 +80,10 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
               onBlur={(e) => { if (Number(e.target.value || 0) !== qualifyCount) onSetQualify(e.target.value) }} />
           </label>
         </h2>
+        <div className="foot-actions" style={{ marginBottom: 12 }}>
+          <span className="hint">Un solo prompt para todas las partidas de este grupo. En la IA indica «Partida 1», «Partida 2», etc.</span>
+          <button className="btn btn--sm btn--ai" type="button" disabled={busy || !matches.length} onClick={() => copyRoomForAi(view.room, matches[0])}>Copiar para IA</button>
+        </div>
         <div className="table-wrap"><table>
           <thead><tr><th title="Posición en la tabla">Pos.</th><th title="Número fijo en la sala">N.º</th><th>Equipo</th><th className="num">PJ</th><th className="num" title="Booyahs">Booyah</th><th className="num">Kills</th><th className="num">Pts</th></tr></thead>
           <tbody>{rows.map((r, i) => {
@@ -120,7 +124,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
               className={`btn btn--sm ${copiedAi ? 'btn--ai-done' : 'btn--ai'}`}
               type="button"
               onClick={() => copyRoomForAi(room, match)}
-              title="Copiar lista de jugadores (titulares y suplentes) y prompt para consultar a la IA"
+              title="Copiar nómina y catálogo de todas las partidas de este grupo para usar en el mismo chat de IA"
             >
               {copiedAi ? 'Copiado para IA' : 'Copiar para IA'}
             </button>

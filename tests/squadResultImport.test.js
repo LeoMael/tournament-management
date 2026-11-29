@@ -72,3 +72,69 @@ test('rechaza equipo ajeno, duplicado, puesto repetido, integrante cambiado y da
   assert.throws(() => parseSquadResultImport('null', context))
   assert.throws(() => parseSquadResultImport('Tabla sin json', context))
 })
+
+const series = (mode) => {
+  const matches = Array.from({ length: mode === 'final' ? 3 : 2 }, (_, i) => ({ id: `partida-${i + 1}`, round: i + 1, stage_id: context.stage.id, edition_id: context.stage.edition_id }))
+  return { ...context, stage: { ...context.stage, config: { ...context.stage.config, br_tiebreak_mode: mode } }, matches, match: matches[0] }
+}
+const catalogOf = (prompt) => JSON.parse(prompt.split('CATÁLOGO DE PARTIDAS DE ESTE GRUPO (datos del panel):\n')[1].split('\n\nAL RECIBIR')[0])
+
+test('un prompt de clasificatoria incluye ambas partidas con la misma nómina y grupo', () => {
+  const current = series('qualifier'), snapshot = structuredClone(current)
+  const prompt = squadAiPrompt(current)
+  assert.deepEqual(catalogOf(prompt), [{ partida: 1, match_id: 'partida-1' }, { partida: 2, match_id: 'partida-2' }])
+  assert.match(prompt, /Grupo: Grupo A/)
+  assert.match(prompt, /No necesito volver a pegar el prompt/)
+  assert.match(prompt, /No acumules kills/)
+  assert.match(prompt, /match_id nunca puede ser null/)
+  assert.deepEqual(current, snapshot)
+})
+
+test('un único prompt de final contiene los tres IDs al copiar desde cualquier partida', () => {
+  const current = series('final')
+  for (const match of current.matches) {
+    const prompt = squadAiPrompt({ ...current, match, matches: [...current.matches].reverse() })
+    assert.deepEqual(catalogOf(prompt), current.matches.map((m) => ({ partida: m.round, match_id: m.id })))
+    assert.match(prompt, /pide aclaración/)
+    assert.match(prompt, /No deduzcas la partida por orden/)
+    assert.equal((prompt.match(/```json/g) ?? []).length, 1)
+  }
+})
+
+test('cada JSON del catálogo se importa únicamente en su propia partida y grupo', () => {
+  const current = series('final')
+  for (const match of current.matches) {
+    const payload = { ...completed(), match_id: match.id }
+    assert.equal(parse(payload, { ...current, match }).length, 2)
+    for (const other of current.matches.filter((m) => m.id !== match.id)) assert.throws(() => parse(payload, { ...current, match: other }))
+    assert.throws(() => parse(payload, { ...current, match, room: 2 }))
+  }
+})
+
+test('el catálogo no incluye otras fases, ediciones ni partidas extra de desempate', () => {
+  const current = series('qualifier')
+  const prompt = squadAiPrompt({ ...current, matches: [...current.matches,
+    { ...current.match, id: 'fase-ajena', stage_id: 'other' },
+    { ...current.match, id: 'edicion-ajena', edition_id: 'other' },
+    { ...current.match, id: 'desempate-extra', round: 3 },
+  ] })
+  for (const id of ['fase-ajena', 'edicion-ajena', 'desempate-extra']) assert.ok(!prompt.includes(id))
+  assert.equal(catalogOf(prompt).length, 2)
+})
+
+test('bloquea copiar catálogos incompletos, ambiguos o sin identificadores', () => {
+  const current = series('final')
+  assert.throws(() => squadAiPrompt({ ...current, matches: current.matches.slice(0, 2) }), /Faltan partidas/)
+  assert.throws(() => squadAiPrompt({ ...current, matches: [current.match, current.match] }), /Revisa las partidas/)
+  assert.throws(() => squadAiPrompt({ ...current, match: { ...current.match, id: null } }), /Falta el identificador/)
+  assert.throws(() => squadAiPrompt({ ...current, matches: current.matches.map((m) => ({ ...m, id: null })) }))
+})
+
+test('match_id vacío muestra una indicación precisa y no se rellena automáticamente', () => {
+  for (const id of [null, '', undefined]) assert.throws(() => parse({ ...completed(), match_id: id }), /Falta match_id.*Partida 2 · Grupo A/)
+})
+
+test('si se pega en otra partida indica dónde importarlo sin pedir otro prompt', () => {
+  const current = series('final')
+  assert.throws(() => parse({ ...completed(), match_id: 'partida-2' }, current), /corresponde a Partida 2 · Grupo A.*ahora estás en Partida 1/)
+})

@@ -11,7 +11,7 @@ import { brRoomLabel, lobbyState, roomOfStage, roomState, STATE_LABEL } from '..
 
 // Resultado de una partida Battle Royale. Si la fase tiene varias salas, cada sala es una pestaña y el
 // puesto (1.º, 2.º…) se cuenta dentro de su sala.
-export default function LobbyModal({ match, stage, teams, results, initialRoom = 1, onClose, onSaved }) {
+export default function LobbyModal({ match, matches, stage, teams, results, initialRoom = 1, onClose, onSaved }) {
   const toast = useToast()
   const rooms = Number(stage.config?.rooms) || 1
   const roomOf = roomOfStage(stage)
@@ -65,7 +65,7 @@ export default function LobbyModal({ match, stage, teams, results, initialRoom =
   const inRoom = (room) => teams.filter((t) => roomOf(t.id) === room)
   const list = Array.from({ length: rooms }, (_, i) => i + 1)
   const ff = stage.game_key === 'ff' && stage.type === 'battle_royale'
-  const importContext = { stage, match, room: tab, teams: inRoom(tab).map((t) => ({ id: t.id, name: t.team_name, slot: slots[t.id], players: playersByTeam.get(t.id) ?? [] })) }
+  const importContext = { stage, match, matches, room: tab, teams: inRoom(tab).map((t) => ({ id: t.id, name: t.team_name, slot: slots[t.id], players: playersByTeam.get(t.id) ?? [] })) }
   const roomDone = roomState(stage, match.id, tab, results, teams).state === 'done'
   const copyForAi = async () => {
     if (playersLoading || playersError) { toast.error(playersError || 'Espera a que carguen los integrantes.'); return false }

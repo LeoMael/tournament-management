@@ -967,7 +967,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
         <MlbbMatchNoticeModal key={noticeMatchId} stage={stage} match={data.matches.find((m) => m.id === noticeMatchId)} matches={data.matches} numbers={numbers} teamsById={teamsById} onClose={() => setNoticeMatchId(null)} />
       )}
       {openMatch && stage.type === 'battle_royale' && (
-        <LobbyModal match={openMatch} stage={stage} teams={allTeams} results={results} initialRoom={openRoom} onClose={() => setOpenMatch(null)} onSaved={refresh} />
+        <LobbyModal match={openMatch} matches={data.matches} stage={stage} teams={allTeams} results={results} initialRoom={openRoom} onClose={() => setOpenMatch(null)} onSaved={refresh} />
       )}
       {stage.type !== 'battle_royale' && matches.some((m) => m.scheduled_at) && (
         <p className="hint">Próximo horario cargado: {dateTime(matches.filter((m) => m.scheduled_at && m.status !== 'completed').map((m) => m.scheduled_at).sort()[0])}</p>
