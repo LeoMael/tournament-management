@@ -17,8 +17,10 @@ try {
   assert.match(page, /aria-pressed="true">Solo por kills y Booyah/)
   assert.ok(!page.includes('>Todos</button>'))
   for (const label of ['Solo por kills y Booyah', 'Solo por Top', 'Dúo por kills y Booyah', 'Dúo por Top']) assert.ok(page.includes(label))
-  assert.equal((page.match(/<select/g) || []).length, 1)
-  assert.match(page, /Dónde abrir confirmaciones y accesos de WhatsApp/)
+  assert.equal((page.match(/<select/g) || []).length, 0)
+  assert.match(page, /Dónde abrir WhatsApp/)
+  assert.match(page, /Aplicación instalada/)
+  assert.match(page, /Navegador/)
   const { SoloWhatsAppButton } = await server.ssrLoadModule('/src/components/SoloRoomAccess.jsx')
   const soloRoom = { id: 'solo', status: 'open', scheduled_at: '2026-11-28T19:00:00-05:00', name: 'Sala prueba' }
   const soloPerson = { id: 'solo-player', room_id: 'solo', status: 'approved', slot: 7, nickname: 'Jugador', whatsapp: '930475802', confirmation_click_count: 3 }

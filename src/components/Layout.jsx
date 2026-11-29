@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from './ThemeToggle'
+import WhatsAppTargetPicker from './WhatsAppTargetPicker'
 import { ROLE_LABEL, canAccess } from '../lib/permissions'
 
 const icon = (d) => (
@@ -85,6 +86,7 @@ export default function Layout() {
           ))}
         </nav>
         <div className="sidebar-foot">
+          <WhatsAppTargetPicker compact />
           <div className="user-chip">
             <span className="avatar" aria-hidden="true">{user?.email?.[0] ?? '?'}</span>
             <span title={user?.email}>{user?.email}<small style={{ display: 'block', opacity: 0.7 }}>{ROLE_LABEL[role]}</small></span>

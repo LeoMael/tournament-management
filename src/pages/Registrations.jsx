@@ -1,3 +1,5 @@
+import WhatsAppLink from '../components/WhatsAppLink'
+import { useWhatsAppTarget } from '../lib/whatsappPreference'
 import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabaseClient'
@@ -189,7 +191,7 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
       ) : (
         <dl className="kv">
           <dt>{individualPayments ? 'Capitán' : 'Titular del comprobante'}</dt><dd>{reg.captain_name}</dd>
-          <dt>WhatsApp de contacto</dt><dd>{reg.captain_whatsapp} · <a href={whatsappUrl(reg.captain_whatsapp)} target="_blank" rel="noopener noreferrer">Abrir chat ↗</a>{reg.status === 'approved' && !rejecting && <div className="row-actions" style={{ marginTop: 8 }}><TeamConfirmationButton reg={reg} busy={busy} whatsappTarget={whatsappTarget} /></div>}</dd>
+          <dt>WhatsApp de contacto</dt><dd>{reg.captain_whatsapp} · <WhatsAppLink href={whatsappUrl(reg.captain_whatsapp)}>Abrir chat ↗</WhatsAppLink>{reg.status === 'approved' && !rejecting && <div className="row-actions" style={{ marginTop: 8 }}><TeamConfirmationButton reg={reg} busy={busy} whatsappTarget={whatsappTarget} /></div>}</dd>
           <dt>Yape para premios</dt><dd>{reg.prize_yape_phone || 'No indicado'} {/^[0-9]{8,15}$/.test(reg.prize_yape_phone ?? '') && <button type="button" className="btn btn--sm" onClick={copyPrizeYape}>Copiar número</button>}</dd>
           <dt>Institución</dt><dd>{institutionLabel(reg)}</dd>
           <dt>Registrado</dt><dd>{dateTime(reg.created_at)}</dd>
@@ -246,13 +248,7 @@ export default function Registrations() {
   const [selected, setSelected] = useState(null)
   const [filters, setFilters] = useState({ game: '', status: '', q: '' })
   const [busyId, setBusyId] = useState(null)
-  const [whatsappTarget, setWhatsappTarget] = useState(() => {
-    try { return window.localStorage.getItem('ragnarok:team-whatsapp-target') === 'app' ? 'app' : 'web' } catch { return 'web' }
-  })
-  const changeWhatsAppTarget = (value) => {
-    setWhatsappTarget(value)
-    try { window.localStorage.setItem('ragnarok:team-whatsapp-target', value) } catch { /* Conserva la elección en memoria si se bloquea el almacenamiento. */ }
-  }
+  const [whatsappTarget, changeWhatsAppTarget] = useWhatsAppTarget()
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.from('registrations').select('*').order('created_at', { ascending: false })

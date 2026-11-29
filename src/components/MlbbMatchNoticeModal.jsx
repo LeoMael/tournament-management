@@ -1,3 +1,4 @@
+import { useWhatsAppTarget } from '../lib/whatsappPreference'
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
@@ -16,10 +17,7 @@ export default function MlbbMatchNoticeModal({ stage, match, matches, numbers, t
   const [linkedEvent, setLinkedEvent] = useState(null)
   const [opened, setOpened] = useState({})
   const [previewId, setPreviewId] = useState(null)
-  const [target, setTarget] = useState(() => {
-    try { return window.localStorage.getItem('ragnarok:team-whatsapp-target') === 'app' ? 'app' : 'web' } catch { return 'web' }
-  })
-
+  const [target, chooseTarget] = useWhatsAppTarget()
   const bye = isBye(match)
   const total = stage.type === 'single_elim' ? totalRounds(matches) : 0
   const currentRoundName = stage.type === 'single_elim' ? roundName(match.round, total) : `Ronda ${match.round}`
@@ -49,14 +47,9 @@ export default function MlbbMatchNoticeModal({ stage, match, matches, numbers, t
     return () => { active = false }
   }, [bye, match?.id, stage?.id, stage?.edition_id])
 
-  const chooseTarget = (value) => {
-    setTarget(value)
-    try { window.localStorage.setItem('ragnarok:team-whatsapp-target', value) } catch { /* Conserva la elección en memoria. */ }
-  }
-
   let rows = []
   let title = 'Avisar cruce · MLBB'
-  let subtitle = ''
+  let subtitle
   let missingSchedule = false
 
   if (bye) {

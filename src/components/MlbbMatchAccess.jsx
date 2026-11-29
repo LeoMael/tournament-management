@@ -1,3 +1,4 @@
+import { useWhatsAppTarget } from '../lib/whatsappPreference'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
@@ -11,9 +12,7 @@ export default function MlbbMatchAccess({ stage, match, onClose }) {
   const [gameId, setGameId] = useState(''), [password, setPassword] = useState(''), [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [dirty, setDirty] = useState(false)
   const stateRef = useRef({ active: false, busy: false, dirty: false, base: null, baseHash: null, version: 0 })
-  const [target, setTarget] = useState(() => {
-    try { return window.localStorage.getItem('ragnarok:team-whatsapp-target') === 'app' ? 'app' : 'web' } catch { return 'web' }
-  })
+  const [target, chooseTarget] = useWhatsAppTarget()
   const validate = useCallback((data) => {
     if (data?.match?.id !== match.id || data.match.stage_id !== stage.id || data.match.edition_id !== stage.edition_id || !Array.isArray(data.teams) || data.teams.length !== 2 || !data.context_hash) throw new Error('El enfrentamiento cambió. Cierra y vuelve a abrir su acceso.')
     return data
@@ -83,10 +82,6 @@ export default function MlbbMatchAccess({ stage, match, onClose }) {
       apply(data); launch.open(href)
     } catch (problem) { launch?.close(); setError(problem.message) }
     finally { state.busy = false; setBusy(false) }
-  }
-  const chooseTarget = (value) => {
-    setTarget(value)
-    try { window.localStorage.setItem('ragnarok:team-whatsapp-target', value) } catch { /* Conserva la elección en memoria. */ }
   }
   return <Modal title="Acceso de sala · MLBB" onClose={onClose} wide>
     <MlbbAccessControls payload={payload} gameId={gameId} password={password} visible={visible} target={target} loading={loading} busy={busy} dirty={dirty} error={error}

@@ -1,3 +1,4 @@
+import { useWhatsAppTarget } from '../lib/whatsappPreference'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../context/AuthContext'
@@ -35,7 +36,8 @@ function badge(room) {
   return <span className={`tm-status tm-status--${status}`}>{SOLO_STATUS[status]}</span>
 }
 
-export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomId, onCreate, active = true, whatsappTarget = 'web' }) {
+export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomId, onCreate, active = true, whatsappTarget }) {
+  const [preferredTarget] = useWhatsAppTarget()
   const { isAdmin } = useAuth()
   const toast = useToast()
   const config = FF_ROOM_KINDS[kind]
@@ -110,7 +112,7 @@ export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomI
   const sendWhatsApp = async (person, action) => {
     if (sendingId || busy) return
     let launch
-    try { launch = prepareWhatsAppLaunch(whatsappTarget) } catch (problem) { toast.error(problem.message); return }
+    try { launch = prepareWhatsAppLaunch(whatsappTarget ?? preferredTarget) } catch (problem) { toast.error(problem.message); return }
     setSendingId(person.id)
     try {
       const expected = { edition_id: settings.edition_id, room_kind: kind, room_id: person.room_id, registration_id: person.id, action }

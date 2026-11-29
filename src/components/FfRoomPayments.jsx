@@ -1,3 +1,4 @@
+import WhatsAppLink from './WhatsAppLink'
 import { useState } from 'react'
 import { Modal, ErrorBox } from './ui'
 import { ffPaymentTotals } from '../lib/ffRoomResults'
@@ -29,7 +30,7 @@ export default function FfRoomPayments({ kind, room, people, payments, results, 
         <td><strong>{a?.nickname_1}{a?.nickname_2 ? ` / ${a.nickname_2}` : ''}</strong>{winner(p) && <strong> · Booyah</strong>}<small className="tm-cell-note">{a?.full_name}</small><small className="tm-cell-note">{p.concept === 'refund' ? 'Devolución de inscripción' : 'Premio'}</small></td>
         <td><span className="ff-room-contact">{phone} {Number(p.amount) > 0 && phone && <button className="btn btn--sm" onClick={async () => { try { await navigator.clipboard.writeText(phone); setError('') } catch { setError('No se pudo copiar el número.') } }}>Copiar número</button>}</span></td>
         <td><strong>{money(p.amount)}</strong></td><td><span className={isDuo ? `tm-status tm-status--${Number(p.amount) === 0 ? 'draft' : p.paid_at ? 'finished' : 'pending'}` : undefined}>{Number(p.amount) === 0 ? isDuo && p.concept === 'reward' ? 'Sin premio' : 'Sin importe' : p.paid_at ? 'Pagado' : 'Por pagar'}</span></td>
-        <td>{p.paid_at ? <>{dateTime(p.paid_at)}<small className="tm-cell-note">{p.reference}</small>{notice && <a className="btn btn--sm" href={notice} target="_blank" rel="noopener noreferrer">Avisar pago</a>}</> : Number(p.amount) > 0 && admin && <button className="btn btn--primary btn--sm" disabled={busy} onClick={() => { setSelection({ payment: p, person: a }); setReference(''); setError('') }}>Registrar {p.concept === 'refund' ? 'devolución' : 'pago'}</button>}</td>
+        <td>{p.paid_at ? <>{dateTime(p.paid_at)}<small className="tm-cell-note">{p.reference}</small>{notice && <WhatsAppLink className="btn btn--sm" href={notice}>Avisar pago</WhatsAppLink>}</> : Number(p.amount) > 0 && admin && <button className="btn btn--primary btn--sm" disabled={busy} onClick={() => { setSelection({ payment: p, person: a }); setReference(''); setError('') }}>Registrar {p.concept === 'refund' ? 'devolución' : 'pago'}</button>}</td>
       </tr>
     })}</tbody></table></div>
     {!rows.length && <p className="hint">Sin pagos con este filtro. Los premios se generan al finalizar la partida.</p>}

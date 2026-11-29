@@ -1,3 +1,4 @@
+import { useWhatsAppTarget } from '../lib/whatsappPreference'
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { soloWhatsAppAction } from '../lib/soloWhatsApp'
@@ -69,13 +70,15 @@ export default function SoloRoomAccess({ room, editionId, onSaved }) {
   </form>
 }
 
-export function SoloWhatsAppButton({ room, person, access, onConfirmClick, onAccessClick, whatsappTarget = 'web' }) {
+export function SoloWhatsAppButton({ room, person, access, onConfirmClick, onAccessClick, whatsappTarget }) {
+  const [preferredTarget] = useWhatsAppTarget()
+  const target = whatsappTarget ?? preferredTarget
   if (person.status !== 'approved' || !['open', 'closed', 'playing'].includes(room.status)) return null
   const { href, label } = soloWhatsAppAction(room, person, access)
-  const launchHref = whatsappLaunchUrl(href, whatsappTarget)
+  const launchHref = whatsappLaunchUrl(href, target)
   const confirmation = label === 'Confirmar inscripción'
   const count = (confirmation ? person.confirmation_click_count : person.access_click_count) ?? 0
   return launchHref
-    ? <><a className="btn btn--sm solo-send-access" href={launchHref} target={whatsappTarget === 'app' ? '_self' : '_blank'} rel="noopener noreferrer" aria-label={label + ' por WhatsApp a ' + person.nickname} onClick={() => (confirmation ? onConfirmClick : onAccessClick)?.(person, room)}>{label}</a><span className="solo-confirmation-count" title={`Clics en ${label}`} aria-label={`${count} clics en ${label}`}>{count}</span></>
+    ? <><a className="btn btn--sm solo-send-access" href={launchHref} target={target === 'app' ? '_self' : '_blank'} rel="noopener noreferrer" aria-label={label + ' por WhatsApp a ' + person.nickname} onClick={() => (confirmation ? onConfirmClick : onAccessClick)?.(person, room)}>{label}</a><span className="solo-confirmation-count" title={`Clics en ${label}`} aria-label={`${count} clics en ${label}`}>{count}</span></>
     : <button type="button" className="btn btn--sm solo-send-access" disabled title="Comprueba que el jugador tenga teléfono válido y slot asignado.">{label}</button>
 }

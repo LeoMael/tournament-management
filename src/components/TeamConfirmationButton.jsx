@@ -3,8 +3,11 @@ import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { teamConfirmationLink } from '../lib/teamWhatsApp'
 import { whatsappLaunchUrl } from '../lib/whatsappLaunch'
+import { useWhatsAppTarget } from '../lib/whatsappPreference'
 
-function ConfirmationButton({ reg, busy = false, whatsappTarget = 'web', label = 'Confirmar inscripción' }) {
+function ConfirmationButton({ reg, busy = false, whatsappTarget, label = 'Confirmar inscripción' }) {
+  const [preferredTarget] = useWhatsAppTarget()
+  const target = whatsappTarget ?? preferredTarget
   const toast = useToast()
   const [count, setCount] = useState(reg.ff_confirmation_click_count ?? 0)
   const tracked = ['ff', 'mlbb'].includes(reg.game_key) && reg.status === 'approved'
@@ -21,7 +24,7 @@ function ConfirmationButton({ reg, busy = false, whatsappTarget = 'web', label =
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', run) }
   }, [tracked, reg.id])
   if (reg.status !== 'approved' || !['mlbb', 'ff'].includes(reg.game_key)) return null
-  const href = whatsappLaunchUrl(teamConfirmationLink(reg), whatsappTarget)
+  const href = whatsappLaunchUrl(teamConfirmationLink(reg), target)
   const clicked = async () => {
     if (!tracked) return
     const { data, error } = await supabase.rpc('count_ff_squad_confirmation_click', { p_edition_id: reg.edition_id, p_registration_id: reg.id })
@@ -29,7 +32,7 @@ function ConfirmationButton({ reg, busy = false, whatsappTarget = 'web', label =
     else setCount((old) => Math.max(old, data.ff_confirmation_click_count))
   }
   return <>
-    {href && !busy ? <a className="btn btn--sm btn--ok" href={href} target={whatsappTarget === 'app' ? '_self' : '_blank'} rel="noopener noreferrer" onClick={() => { void clicked().catch(() => toast.error('No se pudo guardar el contador.')) }} aria-label={`Confirmar inscripción de ${reg.team_name} por WhatsApp al capitán`}>{label}</a>
+    {href && !busy ? <a className="btn btn--sm btn--ok" href={href} target={target === 'app' ? '_self' : '_blank'} rel="noopener noreferrer" onClick={() => { void clicked().catch(() => toast.error('No se pudo guardar el contador.')) }} aria-label={`Confirmar inscripción de ${reg.team_name} por WhatsApp al capitán`}>{label}</a>
       : <button type="button" className="btn btn--sm btn--ok" disabled title={busy ? 'Hay una operación en curso.' : 'Comprueba el nombre y el WhatsApp del capitán.'}>{label}</button>}
     {tracked && <span className="hint" style={{ marginLeft: 6 }} title="Clics en Confirmar inscripción" aria-label={`${count} clics en Confirmar inscripción`}>{count}</span>}
   </>

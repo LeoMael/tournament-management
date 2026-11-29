@@ -30,7 +30,7 @@ export function RoomForm({ room, onSave, onClose, busy }) {
   </Modal>
 }
 
-export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '', whatsappTarget = 'web' }) {
+export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '', whatsappTarget }) {
   const { role } = useAuth(), admin = role === 'admin'
   const toast = useToast()
   const [data, setData] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false)

@@ -1,12 +1,14 @@
 // Cambia únicamente el destino de apertura. No modifica el número ni el mensaje.
-export function whatsappLaunchUrl(href, target = 'web') {
+export function whatsappLaunchUrl(href, target = 'web', { allowEmptyText = false } = {}) {
   if (!['web', 'app'].includes(target)) return null
   try {
     const url = new URL(href)
     const phone = url.pathname.replace(/^\//, '').replace(/\/$/, '')
     if (url.protocol !== 'https:' || url.hostname !== 'wa.me' || url.port || url.username || url.password
-      || !/^[1-9][0-9]{7,14}$/.test(phone) || url.searchParams.getAll('text').length !== 1 || !url.searchParams.get('text')) return null
-    return target === 'app' ? `whatsapp://send?phone=${phone}&text=${encodeURIComponent(url.searchParams.get('text'))}` : href
+      || !/^[1-9][0-9]{7,14}$/.test(phone) || url.searchParams.getAll('text').length > 1
+      || !allowEmptyText && (url.searchParams.getAll('text').length !== 1 || !url.searchParams.get('text'))) return null
+    const text = url.searchParams.get('text')
+    return target === 'app' ? `whatsapp://send?phone=${phone}${text ? `&text=${encodeURIComponent(text)}` : ''}` : href
   } catch { return null }
 }
 

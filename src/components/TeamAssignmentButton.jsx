@@ -2,10 +2,12 @@ import { useRef, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { prepareWhatsAppLaunch } from '../lib/whatsappLaunch'
+import { useWhatsAppTarget } from '../lib/whatsappPreference'
 import { teamAssignmentLink } from '../lib/teamAssignmentWhatsApp'
 import { dateTime } from '../lib/format'
 
 export default function TeamAssignmentButton({ registration, assignments, whatsappTarget, busy }) {
+  const [preferredTarget] = useWhatsAppTarget()
   const toast = useToast()
   const [selected, setSelected] = useState(''), [sending, setSending] = useState(false)
   const lock = useRef(false)
@@ -19,7 +21,7 @@ export default function TeamAssignmentButton({ registration, assignments, whatsa
     if (!context || busy || lock.current) return
     let launch
     try {
-      launch = prepareWhatsAppLaunch(whatsappTarget)
+      launch = prepareWhatsAppLaunch(whatsappTarget ?? preferredTarget)
       lock.current = true; setSending(true)
       const { data, error } = await supabase.rpc('count_team_assignment_click', {
         p_edition_id: registration.edition_id, p_link_id: context.link_id,

@@ -34,3 +34,14 @@ test('navegador reserva una sola pestaña, elimina opener y permite cerrarla ant
   assert.deepEqual(calls, [['about:blank', '_blank'], web, 'closed'])
   assert.throws(() => prepareWhatsAppLaunch('web', { open() { return null } }), /emergentes/)
 })
+
+test('chats sin texto abren la aplicación solo con la opción explícita y conservan el teléfono', () => {
+  const chat = 'https://wa.me/51987654321'
+  assert.equal(whatsappLaunchUrl(chat, 'app'), null)
+  assert.equal(whatsappLaunchUrl(chat, 'app', { allowEmptyText: true }), 'whatsapp://send?phone=51987654321')
+  assert.equal(whatsappLaunchUrl(chat, 'web', { allowEmptyText: true }), chat)
+  assert.equal(whatsappLaunchUrl(web, 'app', { allowEmptyText: true }), whatsappLaunchUrl(web, 'app'))
+  for (const href of ['https://evil.test/51987654321', 'https://wa.me/bad', 'https://wa.me/51987654321?text=x&text=y']) {
+    assert.equal(whatsappLaunchUrl(href, 'app', { allowEmptyText: true }), null)
+  }
+})
