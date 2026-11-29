@@ -38,7 +38,7 @@ export default function TeamRoster({ registration, players, canEdit, busy, onBus
     finally { onBusyChange(false) }
   }
 
-  return <div>
+  return <div className="team-roster">
     <div className="row-actions" style={{ marginBottom: '.5rem' }}>
       <h3 style={{ fontSize: '.9rem', margin: 0 }}>Roster</h3>
       {editable && players?.length > 0 && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => {
@@ -50,12 +50,12 @@ export default function TeamRoster({ registration, players, canEdit, busy, onBus
     {!players ? <Spinner /> : <div className="table-wrap"><table>
       <thead><tr><th>#</th><th>Rol</th><th>Nickname</th><th>ID</th>{hasServer && <th>Server</th>}</tr></thead>
       <tbody>{players.map((p) => <tr key={p.id}>
-        <td>{p.slot}</td><td>{p.is_substitute ? 'Suplente' : p.slot === 1 ? 'Capitán' : 'Titular'}</td>
+        <td data-label="Slot">{p.slot}</td><td>{p.is_substitute ? 'Suplente' : p.slot === 1 ? 'Capitán' : 'Titular'}</td>
         <td>{editMode ? <form className="row-actions" onSubmit={(event) => { event.preventDefault(); void save(p) }}>
           <input aria-label={`Nickname del integrante ${p.slot}`} value={drafts[p.id] ?? p.nickname} maxLength={100} disabled={busy} onChange={(event) => setDrafts((old) => ({ ...old, [p.id]: event.target.value }))} />
           <button className="btn btn--sm" type="submit" disabled={busy || (drafts[p.id] ?? p.nickname).trim() === p.nickname} aria-label={`Guardar nickname del integrante ${p.slot}`}>Guardar</button>
         </form> : p.nickname}</td>
-        <td>{p.game_player_id}</td>{hasServer && <td>{p.server_id}</td>}
+        <td data-label="ID">{p.game_player_id}</td>{hasServer && <td data-label="Server">{p.server_id}</td>}
       </tr>)}</tbody>
     </table></div>}
   </div>

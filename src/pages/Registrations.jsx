@@ -15,6 +15,7 @@ import TeamRoster from '../components/TeamRoster'
 import TeamAssignmentButton from '../components/TeamAssignmentButton'
 import { useTeamAssignments } from '../lib/useTeamAssignments'
 import { prepareTeamLogoZip, saveLogoDownload, teamLogoFilename } from '../lib/teamLogoExports'
+import '../components/Registrations.css'
 
 const institutionLabel = (r) => [r.institution === 'UNAP' ? 'UNAP' : r.other_institution ?? 'Otra', r.professional_school].filter(Boolean).join(' · ')
 
@@ -167,7 +168,7 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
   )
 
   return (
-    <Modal title={reg.team_name} onClose={onClose} footer={footer} wide>
+    <Modal title={reg.team_name} onClose={onClose} footer={footer} wide className="registration-detail">
       <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
         {logo && <img src={logo} alt="" className="logo-thumb" />}
         {logo && <button className="btn btn--sm" type="button" disabled={busy || downloadingLogo} onClick={downloadLogo}>{downloadingLogo ? 'Descargando…' : 'Descargar logo'}</button>}
@@ -319,7 +320,7 @@ export default function Registrations() {
   if (error) return <ErrorBox error={error} />
   if (!rows) return <Spinner />
   return (
-    <>
+    <section className="registrations-page" aria-label="Equipos inscritos">
       <PageHeader eyebrow="Inscripciones" title="Equipos inscritos" subtitle={`${visible.length} de ${rows.length} equipos`}
         actions={<div className="row-actions"><button className="btn" type="button" disabled={!visible.length || downloadingLogos} onClick={exportLogos} title="Descargar los logos de los equipos visibles, separados por juego">{downloadingLogos ? 'Preparando ZIP…' : 'Descargar logos ZIP'}</button><button className="btn" onClick={exportCsv} type="button" disabled={!visible.length}>Exportar CSV</button></div>} />
       {logoReport && <p className="hint" role="status">{logoReport}</p>}
@@ -349,7 +350,7 @@ export default function Registrations() {
           ))}
         </div>
       </div>
-      <div className="table-wrap">
+      <div className="table-wrap registrations-table">
         <table className="table-nowrap table-lg">
           <thead><tr><th></th><th>Equipo</th><th>Juego</th><th className="col-captain">Capitán</th><th>Estado</th><th className="num">Monto</th><th>Fecha</th><th className="th-actions">Acciones</th></tr></thead>
           <tbody>
@@ -357,22 +358,22 @@ export default function Registrations() {
               const logo = publicUrl('team-logos', r.logo_path)
               return (
                 <tr key={r.id}>
-                  <td>{logo ? <img src={logo} alt="" className="logo-thumb" loading="lazy" /> : <div className="logo-thumb logo-thumb--empty" aria-hidden="true">{r.team_name[0]}</div>}</td>
-                  <td>
+                  <td className="registration-logo">{logo ? <img src={logo} alt="" className="logo-thumb" loading="lazy" /> : <div className="logo-thumb logo-thumb--empty" aria-hidden="true">{r.team_name[0]}</div>}</td>
+                  <td className="registration-team">
                     <div className="team-cell">
                       <span>{r.team_name}</span>
                       {r.observation && <span className="obs-line" title={r.observation}>{r.observation}</span>}
                     </div>
                   </td>
-                  <td><span className={`tag tag--${r.game_key}`}>{GAME_LABEL[r.game_key]}</span></td>
-                  <td className="col-captain">{r.captain_name}</td>
-                  <td><StatusBadge status={r.status} /></td>
-                  <td className="num">{money(r.amount_due)}</td>
-                  <td>{shortDate(r.created_at)}</td>
-                  <td>
+                  <td className="registration-game"><span className={`tag tag--${r.game_key}`}>{GAME_LABEL[r.game_key]}</span></td>
+                  <td className="col-captain" data-label="Nombre registrado">{r.captain_name}</td>
+                  <td className="registration-status"><StatusBadge status={r.status} /></td>
+                  <td className="num registration-amount" data-label="Monto">{money(r.amount_due)}</td>
+                  <td className="registration-date" data-label="Inscrito">{shortDate(r.created_at)}</td>
+                  <td className="registration-actions">
                     <div className="row-actions row-actions--end">
                       <button className="btn btn--sm" onClick={() => setSelected({ reg: r })} type="button">Ver</button>
-                      <TeamConfirmationButton reg={r} busy={busyId === r.id} whatsappTarget={whatsappTarget} label="Confirmar" />
+                      <span className="row-actions registration-confirmation"><TeamConfirmationButton reg={r} busy={busyId === r.id} whatsappTarget={whatsappTarget} label="Confirmar" /></span>
                       <TeamAssignmentButton registration={r} assignments={assignments} whatsappTarget={whatsappTarget} busy={busyId === r.id} />
                       {r.status !== 'approved' && <button className="btn btn--sm btn--ok" disabled={busyId === r.id} onClick={() => quickApprove(r)} type="button">Aprobar</button>}
                     </div>
@@ -385,6 +386,6 @@ export default function Registrations() {
         {visible.length === 0 && <p className="empty">No hay inscripciones con esos filtros.</p>}
       </div>
       {selected && <Detail key={`${selected.reg.id}-${selected.reject ? 'r' : 'v'}`} reg={selected.reg} startRejecting={Boolean(selected.reject)} onReview={review} onClose={() => setSelected(null)} onChanged={load} whatsappTarget={whatsappTarget} />}
-    </>
+    </section>
   )
 }

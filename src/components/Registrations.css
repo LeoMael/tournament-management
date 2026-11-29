@@ -1,0 +1,70 @@
+/* Solo presentación de Equipos inscritos; conserva los mismos controles y datos. */
+.registrations-page { min-width: 0; }
+
+@media (max-width: 760px) {
+  .registrations-page .page-header { align-items: stretch; gap: 14px; }
+  .registrations-page .page-header h1 { font-size: 25px; }
+  .registrations-page .page-actions { width: 100%; }
+  .registrations-page .page-actions > .row-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .registrations-page .page-actions .btn { height: auto; min-height: 44px; white-space: normal; text-align: center; padding: 8px; }
+  .registrations-page .filter-bar { gap: 10px; }
+  .registrations-page .filter-bar > input { width: 100%; min-width: 0; }
+  .registrations-page .filter-bar > .seg { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .registrations-page .filter-bar > .seg[aria-label="Estado"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .registrations-page .filter-bar > .seg[aria-label="Dónde abrir las confirmaciones de WhatsApp"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .registrations-page .seg-btn { min-width: 0; min-height: 44px; height: auto; padding: 8px 6px; justify-content: center; white-space: normal; gap: 6px; }
+  .registrations-page .team-list-visibility__games { width: 100%; justify-content: space-between; gap: 10px; }
+  .registrations-page .team-list-visibility .btn { min-height: 44px; }
+
+  .registrations-table { border: 0; background: transparent; box-shadow: none; overflow: visible; }
+  .registrations-table table, .registrations-table tbody { display: block; }
+  .registrations-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .registrations-table tbody > tr { display: grid; grid-template-columns: 46px minmax(0, 1fr); grid-template-areas: 'logo team' 'game status' 'captain captain' 'amount date' 'actions actions'; gap: 10px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .registrations-table.table-wrap td { display: block; padding: 0; border: 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .registrations-table.table-wrap td:last-child { position: static; box-shadow: none; background: transparent; }
+  .registrations-table .registration-logo { grid-area: logo; }
+  .registrations-table .registration-team { grid-area: team; align-self: center; }
+  .registrations-table .team-cell { min-width: 0; }
+  .registrations-table .obs-line { max-width: 100%; }
+  .registrations-table .registration-game { grid-area: game; grid-column: 1 / -1; justify-self: start; }
+  .registrations-table .registration-status { grid-area: status; justify-self: end; }
+  .registrations-table .col-captain { grid-area: captain; color: var(--muted); font-size: 13px; }
+  .registrations-table .registration-amount { grid-area: amount; grid-column: 1; overflow-wrap: normal; width: max-content; text-align: left; }
+  .registrations-table .registration-date { grid-area: date; text-align: right; }
+  .registrations-table td[data-label]::before { content: attr(data-label); display: block; color: var(--faint); font-size: 11px; font-weight: 400; margin-bottom: 3px; }
+  .registrations-table .date-cell { justify-items: end; }
+  .registrations-table .registration-actions { grid-area: actions; border-top: 1px solid var(--border); padding-top: 12px; }
+  .registrations-table .row-actions--end { justify-content: flex-start; flex-wrap: wrap; gap: 10px; }
+  .registrations-table .row-actions { max-width: 100%; }
+  .registrations-table .registration-confirmation { flex-wrap: nowrap; gap: 0; }
+  .registrations-table .btn--sm { min-height: 44px; height: auto; padding: 10px; white-space: normal; text-align: center; }
+  .registrations-table select { min-width: 0; width: 100%; }
+
+  .registration-detail.modal { width: 100%; max-height: calc(100dvh - 32px); }
+  .registration-detail .modal-head { gap: 8px; padding: 12px; flex: none; }
+  .registration-detail .modal-head h2 { min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+  .registration-detail .modal-head > div { flex: none; }
+  .registration-detail .modal-body { min-height: 0; padding: 14px; gap: 18px; overscroll-behavior: contain; }
+  .registration-detail .modal-body > *, .registration-detail .field { min-width: 0; }
+  .registration-detail .modal-foot { padding: 12px; max-height: 35dvh; overflow-y: auto; flex: none; }
+  .registration-detail .foot-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .registration-detail .foot-actions .btn { margin-left: 0 !important; }
+  .registration-detail .btn { min-height: 44px; height: auto; white-space: normal; text-align: center; padding: 10px; }
+  .registration-detail input, .registration-detail textarea, .registrations-page .filter-bar > input { font-size: 16px; }
+  .registration-detail .kv dd { line-height: 1.6; }
+  .registration-detail .receipt { display: block; width: 100%; height: auto; max-height: none; object-fit: contain; }
+  .registration-detail .receipt-frame { height: 55dvh; }
+  .registration-detail .chips { flex-wrap: wrap; }
+  .registration-detail .chip { min-height: 40px; white-space: normal; }
+  .registration-detail .note-actions { flex-wrap: wrap; gap: 8px; }
+
+  .registration-detail .team-roster .table-wrap { overflow: visible; border: 0; box-shadow: none; }
+  .registration-detail .team-roster table, .registration-detail .team-roster tbody { display: block; }
+  .registration-detail .team-roster thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .registration-detail .team-roster tr { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 8px; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+  .registration-detail .team-roster td { padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .registration-detail .team-roster td:nth-child(n+3) { grid-column: 1 / -1; }
+  .registration-detail .team-roster td[data-label]::before { content: attr(data-label) ': '; color: var(--faint); font-size: 11px; }
+  .registration-detail .team-roster form { flex-wrap: wrap; }
+  .registration-detail .team-roster form input { width: 100%; min-width: 0; }
+}
