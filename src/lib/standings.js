@@ -86,12 +86,25 @@ export function teamPhases(teams, stages, matches, results) {
       continue
     }
     if (stage.type === 'single_elim') {
-      const mine = matches.filter((m) => m.stage_id === stage.id && (m.team_a === t.id || m.team_b === t.id) && m.team_a && m.team_b)
-      const total = Math.max(...matches.filter((m) => m.stage_id === stage.id).map((m) => m.round))
-      const lost = mine.find((m) => m.status === 'completed' && m.winner_id && m.winner_id !== t.id)
+      const stageMatches = matches.filter((m) => m.stage_id === stage.id)
+      const total = Math.max(0, ...stageMatches.filter((m) => m.round > 0).map((m) => m.round))
+      const mine = stageMatches.filter((m) => (m.team_a === t.id || m.team_b === t.id) && m.team_a && m.team_b)
+      const final = mine.find((m) => m.round === total && m.status === 'completed' && m.winner_id)
+      if (final) {
+        out.set(t.id, final.winner_id === t.id ? { tone: 'champion', label: 'Campeón' } : { tone: 'approved', label: 'Subcampeón' })
+        continue
+      }
+      const third = stageMatches.find((m) => m.round === 0 && (m.team_a === t.id || m.team_b === t.id))
+      if (third) {
+        if (third.status === 'completed' && third.winner_id) {
+          out.set(t.id, third.winner_id === t.id ? { tone: 'approved', label: '3.º Puesto' } : { tone: 'out', label: '4.º Puesto' })
+        } else {
+          out.set(t.id, { tone: 'playing', label: 'En juego · 3.º puesto' })
+        }
+        continue
+      }
+      const lost = mine.find((m) => m.round > 0 && m.status === 'completed' && m.winner_id && m.winner_id !== t.id)
       if (lost) { out.set(t.id, { tone: 'out', label: `Eliminado · ${roundLabel(lost.round, total)}` }); continue }
-      const final = mine.find((m) => m.round === total && m.status === 'completed' && m.winner_id === t.id)
-      if (final) { out.set(t.id, { tone: 'champion', label: 'Campeón' }); continue }
     }
     out.set(t.id, { tone: 'playing', label: `En juego · ${stage.name}` })
   }

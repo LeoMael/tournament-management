@@ -15,7 +15,13 @@ function ConfirmPrizes({ context, busy, onClose, onConfirm }) {
   return <Modal wide title={`Confirmar premios · ${GAME_LABEL[context.game_key]}`} onClose={onClose}>
     <form onSubmit={(event) => { event.preventDefault(); onConfirm(podium, items) }}>
       <p>Fase final: <strong>{context.stage_name}</strong>. Revisa los puestos, importes y números antes de confirmar.</p>
-      {context.game_key === 'mlbb' && <p className="hint">El 3.º lugar debe resolverse según las bases del torneo. No se deduce de las victorias acumuladas; selecciona al semifinalista que corresponda.</p>}
+      {context.game_key === 'mlbb' && (
+        <p className="hint">
+          {context.third_candidates.length === 1
+            ? 'El 3.º lugar corresponde al ganador del partido por el tercer puesto.'
+            : 'El 3.º lugar debe resolverse según las bases del torneo. No se deduce de las victorias acumuladas; selecciona al semifinalista que corresponda.'}
+        </p>
+      )}
       {[1, 2, 3].map((place) => {
         const team = context.teams.find((row) => row.id === podium[place - 1])
         const prize = context.prizes.find((row) => row.place === place)

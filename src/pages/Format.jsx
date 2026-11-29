@@ -26,7 +26,7 @@ import ChampionModal from '../components/ChampionModal'
 import { battleRoyaleTotals } from '../lib/standings'
 import { useRoundBo } from '../lib/useRoundBo'
 import {
-  DEFAULT_PLACEMENT_POINTS, draftBracket, groupStandings, isBye, isDead, isPassThrough, maxQualify, settleBracket, numberMatches, pendingLabel, passThroughLabel,
+  DEFAULT_PLACEMENT_POINTS, draftBracket, groupStandings, hasPlayableSemis, isBye, isDead, isPassThrough, isThirdPlace, loserOf, maxQualify, settleBracket, numberMatches, pendingLabel, passThroughLabel,
   brPoints, distributeBySizes, equalSizes, resolveSlots, previewStage, qualifyText, roomsNeeded, roundName, totalRounds,
 } from '../lib/bracket'
 
@@ -42,12 +42,14 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
   const toast = useToast()
   const types = TYPES_BY_GAME[gameKey]
   const [form, setForm] = useState({
-    name: '', type: types[0], groups: 2, qualify_per_group: 2, best_of: 1, lobbies: gameKey === 'ff' ? 2 : 6, br_tiebreak_mode: 'qualifier',
+    name: '', type: types[0], groups: 2, qualify_per_group: 2, best_of: 1, third_place: true, third_bo: 3, lobbies: gameKey === 'ff' ? 2 : 6, br_tiebreak_mode: 'qualifier',
     placement: DEFAULT_PLACEMENT_POINTS.map(String), kill_points: '1', qualify_count: '',
   })
   // Equipos de cada sala (se reparten al azar con estos tamaños); con más de 12 equipos hacen falta varias salas.
   const [roomSizes, setRoomSizes] = useState(() => equalSizes(teams.length, roomsNeeded(teams.length)))
-  const bracketRounds = form.type === 'single_elim' ? (previewStage('single_elim', teams.length, {}).rounds ?? 0) : 0
+  const bracketPreview = form.type === 'single_elim' ? previewStage('single_elim', teams.length, { third_place: form.third_place }) : null
+  const bracketRounds = bracketPreview?.rounds ?? 0
+  const canThirdPlace = Boolean(bracketPreview?.canThirdPlace)
   const [roundBo, setRoundBo] = useRoundBo(bracketRounds)
   const [busy, setBusy] = useState(false)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
@@ -61,7 +63,13 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
     const bestOf = Number(form.best_of)
     let config = { best_of: bestOf, groups: Number(form.groups), lobbies: Number(form.lobbies) }
     if (form.type === 'groups') config = { ...config, qualify_per_group: Math.min(Number(form.qualify_per_group) || 1, maxQualify(ids.length, Number(form.groups))) }
-    if (form.type === 'single_elim') config = { ...config, best_of_by_round: roundBo }
+    if (form.type === 'single_elim') {
+      config = { ...config, best_of_by_round: roundBo }
+      if (form.third_place && canThirdPlace) {
+        config.third_place = true
+        config.best_of_third_place = Number(form.third_bo) || roundBo.at(-1) || 3
+      }
+    }
     if (form.type === 'battle_royale') {
       if (gameKey === 'ff' && Number(form.lobbies) !== (form.br_tiebreak_mode === 'final' ? 3 : 2)) return toast.error('Las bases establecen 2 partidas clasificatorias o 3 en la Gran Final.')
       const pts = form.placement.map((v) => (v === '' ? NaN : Number(v)))
@@ -133,7 +141,17 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
             </label>
           </div>
         )}
-        {form.type === 'single_elim' && <RoundFormat values={roundBo} onChange={setRoundBo} />}
+        {form.type === 'single_elim' && canThirdPlace && (
+          <label className="check">
+            <input type="checkbox" checked={form.third_place} onChange={(e) => set('third_place', e.target.checked)} />
+            Incluir partido por el 3.º puesto (perdedores de semifinal)
+          </label>
+        )}
+        {form.type === 'single_elim' && (
+          <RoundFormat values={roundBo} onChange={setRoundBo}
+            thirdBo={form.third_place && canThirdPlace ? form.third_bo : null}
+            onThirdBo={form.third_place && canThirdPlace ? (v) => set('third_bo', v) : null} />
+        )}
         {form.type === 'battle_royale' && (
           <label className="field"><span>Desempate de la fase</span><select value={form.br_tiebreak_mode} onChange={(e) => setForm((old) => ({ ...old, br_tiebreak_mode: e.target.value, lobbies: e.target.value === 'final' ? 3 : 2 }))}><option value="qualifier">Clasificatoria: kills y última posición</option><option value="final">Gran Final: Booyahs, kills y última posición</option></select></label>
         )}
@@ -166,7 +184,11 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
             </div>
           </div>
         )}
-        {form.type !== 'battle_royale' && <StagePreview type={form.type} total={teams.length} config={{ ...form, qualify_per_group: Math.min(form.qualify_per_group, maxQualify(teams.length, form.groups)) }} roundBo={roundBo} />}
+        {form.type !== 'battle_royale' && (
+          <StagePreview type={form.type} total={teams.length}
+            config={{ ...form, third_place: form.third_place && canThirdPlace, qualify_per_group: Math.min(form.qualify_per_group, maxQualify(teams.length, form.groups)) }}
+            roundBo={roundBo} thirdBo={form.type === 'single_elim' && form.third_place && canThirdPlace ? form.third_bo : null} />
+        )}
         <button className="btn btn--primary" disabled={busy} type="submit">{busy ? 'Generando…' : 'Generar fase'}</button>
       </form>
     </Modal>
@@ -287,11 +309,17 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
   const played = (m) => m.score_a !== null && m.score_a !== undefined
   // ¿Algún cruce posterior de su camino ya tiene resultado? Entonces no se puede cambiar este.
   const downstreamPlayed = (match) => {
+    if (isThirdPlace(match)) return false
+    const total = totalRounds(data.matches)
     let position = match.position
-    for (let round = match.round + 1; round <= totalRounds(data.matches); round++) {
+    for (let round = match.round + 1; round <= total; round++) {
       position = Math.floor(position / 2)
       const next = data.matches.find((m) => m.round === round && m.position === position)
       if (next && played(next)) return true
+    }
+    if (match.round === total - 1 && (match.position === 0 || match.position === 1)) {
+      const third = data.matches.find(isThirdPlace)
+      if (third && played(third)) return true
     }
     return false
   }
@@ -364,9 +392,15 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
       if (ins.error) throw new Error(ins.error.message)
     }
     const nextTotal = totalRounds(after)
-    if (nextTotal !== totalRounds(before)) {
-      const bestOfByRound = Array.from({ length: nextTotal }, (_, i) => after.find((m) => m.round === i + 1)?.best_of ?? Number(stage.config?.best_of_by_round?.[i] ?? stage.config?.best_of ?? 1))
-      const up = await supabase.from('stages').update({ config: { ...stage.config, best_of_by_round: bestOfByRound } }).eq('id', stage.id)
+    const hasThird = after.some(isThirdPlace)
+    if (nextTotal !== totalRounds(before) || hasThird !== Boolean(stage.config?.third_place)) {
+      const nextConfig = { ...stage.config }
+      if (nextTotal !== totalRounds(before)) {
+        nextConfig.best_of_by_round = Array.from({ length: nextTotal }, (_, i) => after.find((m) => m.round === i + 1)?.best_of ?? Number(stage.config?.best_of_by_round?.[i] ?? stage.config?.best_of ?? 1))
+      }
+      if (hasThird) nextConfig.third_place = true
+      else { delete nextConfig.third_place; delete nextConfig.best_of_third_place }
+      const up = await supabase.from('stages').update({ config: nextConfig }).eq('id', stage.id)
       if (up.error) throw new Error(up.error.message)
     }
   }
@@ -505,20 +539,72 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     onChanged()
   }
 
-  // Cambia el formato (BO1/BO3/BO5) de una ronda de la llave; los cruces ya jugados no se tocan.
+  // Cambia el formato (BO1/BO3/BO5) de una ronda de la llave (o del 3.º puesto); los cruces ya jugados no se tocan.
   const changeRoundBo = async (round, value) => {
     const bo = Number(value)
     const pending = data.matches.filter((m) => m.round === round && m.status !== 'completed').map((m) => m.id)
     const rounds = totalRounds(data.matches)
-    const bestOfByRound = Array.from({ length: rounds }, (_, i) => (i + 1 === round ? bo : Number(stage.config?.best_of_by_round?.[i] ?? data.matches.find((m) => m.round === i + 1)?.best_of ?? 1)))
     if (pending.length) {
       const r = await supabase.from('matches').update({ best_of: bo }).in('id', pending)
       if (r.error) return toast.error(r.error.message)
     }
-    const r2 = await supabase.from('stages').update({ config: { ...stage.config, best_of_by_round: bestOfByRound } }).eq('id', stage.id)
+    const nextConfig = round === 0
+      ? { ...stage.config, best_of_third_place: bo }
+      : {
+        ...stage.config,
+        best_of_by_round: Array.from({ length: rounds }, (_, i) => (i + 1 === round ? bo : Number(stage.config?.best_of_by_round?.[i] ?? data.matches.find((m) => m.round === i + 1)?.best_of ?? 1))),
+      }
+    const r2 = await supabase.from('stages').update({ config: nextConfig }).eq('id', stage.id)
     if (r2.error) return toast.error(r2.error.message)
     toast.success(`${roundName(round, rounds)}: ahora es BO${bo}.`)
     refresh()
+  }
+
+  // Agrega el partido por el 3.º puesto a una llave existente (incluyendo perdedores de semifinal si ya se jugaron).
+  const addThirdPlace = async () => {
+    if (data.matches.some(isThirdPlace) || !hasPlayableSemis(data.matches)) return
+    setBusyMatch('third')
+    try {
+      const total = totalRounds(data.matches)
+      const semiA = data.matches.find((m) => m.round === total - 1 && m.position === 0)
+      const semiB = data.matches.find((m) => m.round === total - 1 && m.position === 1)
+      const bo = Number(stage.config?.best_of_third_place) || data.matches.find((m) => m.round === total)?.best_of || 3
+      const ins = await supabase.from('matches').insert({
+        stage_id: stage.id, round: 0, position: 0,
+        team_a: loserOf(semiA), team_b: loserOf(semiB),
+        best_of: bo, status: 'scheduled', winner_id: null,
+      })
+      if (ins.error) throw new Error(ins.error.message)
+      const up = await supabase.from('stages').update({ config: { ...stage.config, third_place: true, best_of_third_place: bo } }).eq('id', stage.id)
+      if (up.error) throw new Error(up.error.message)
+      toast.success('Partido por el 3.º puesto agregado.')
+      refresh()
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setBusyMatch(null)
+    }
+  }
+
+  const removeThirdPlace = async (third) => {
+    if (!third || played(third)) return toast.error('Deshaz primero el resultado del 3.º puesto.')
+    if (!window.confirm('¿Quitar el partido por el 3.º puesto de esta llave?')) return
+    setBusyMatch('third')
+    try {
+      const del = await supabase.from('matches').delete().eq('id', third.id)
+      if (del.error) throw new Error(del.error.message)
+      const nextConfig = { ...stage.config }
+      delete nextConfig.third_place
+      delete nextConfig.best_of_third_place
+      const up = await supabase.from('stages').update({ config: nextConfig }).eq('id', stage.id)
+      if (up.error) throw new Error(up.error.message)
+      toast.success('Partido por el 3.º puesto quitado.')
+      refresh()
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setBusyMatch(null)
+    }
   }
 
   const redraw = async () => {
@@ -638,6 +724,9 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
   })()
   const qualify = stage.type === 'groups' ? Number(stage.config?.qualify_per_group) || 0 : 0
 
+  const thirdMatch = stage.type === 'single_elim' ? matches.find(isThirdPlace) : null
+  const canAddThird = stage.type === 'single_elim' && !editing && !thirdMatch && hasPlayableSemis(matches)
+
   let body
   if (stage.type === 'groups') {
     body = (
@@ -675,6 +764,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     }))
     body = (
       <BracketView rounds={rounds}
+        thirdPlace={thirdMatch ? { key: thirdMatch.id, match: thirdMatch } : null}
         renderHeaderExtra={(round) => {
           const current = round.matches[0]?.match.best_of ?? 1
           return (
@@ -683,6 +773,19 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
             </select>
           )
         }}
+        renderThirdPlaceHeaderExtra={() => thirdMatch && (
+          <div className="brv-third-head-actions">
+            <select className="brv-bo" disabled={editing || played(thirdMatch)} aria-label="Formato de 3.º puesto" value={thirdMatch.best_of ?? 3} onChange={(e) => changeRoundBo(0, e.target.value)}>
+              <option value="1">BO1</option><option value="3">BO3</option><option value="5">BO5</option>
+            </select>
+            {!editing && !played(thirdMatch) && (
+              <button type="button" className="bm-del" disabled={busyMatch === 'third'} onClick={() => removeThirdPlace(thirdMatch)} title="Quitar partido por el 3.º puesto">
+                Quitar
+              </button>
+            )}
+          </div>
+        )}
+        renderThirdPlace={({ match }) => cardFor(match, `M${numbers.get(match.id)}`)}
         renderMatch={({ match }) => (editing && match.round === 1 ? (
           <SlotCard label={`Cruce ${match.position + 1}`}
             a={match.team_a ? teamName(match.team_a) : null} b={match.team_b ? teamName(match.team_b) : null}
@@ -735,6 +838,12 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
       <div className="stage-head">
         <div><h2 style={{ fontSize: '1.15rem' }}>{stage.name}</h2><p className="hint" style={{ margin: 0 }}>{STAGE_TYPES[stage.type]} · {stage.published ? 'Publicada en el sitio' : 'Borrador, no visible al público'}</p></div>
         <div className="page-actions">
+          {canAddThird && (
+            <button className="btn" type="button" disabled={busyMatch === 'third'} onClick={addThirdPlace}
+              title="Agregar el partido por el 3.º puesto entre los perdedores de semifinal">
+              {busyMatch === 'third' ? 'Agregando…' : '+ 3.º puesto'}
+            </button>
+          )}
           {stage.type === 'single_elim' && !draft && (
             <button className="btn" type="button" disabled={hasResults} onClick={startEditing}
               title={hasResults ? 'Hay resultados cargados: deshazlos para poder editar la llave.' : 'Cambiar emparejamientos, agregar o quitar cruces'}>

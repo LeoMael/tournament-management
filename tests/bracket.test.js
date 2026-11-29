@@ -3,18 +3,25 @@ import assert from 'node:assert/strict'
 import {
   bracketRoundCounts,
   buildRound1Pairs,
+  compareMatches,
   crossSeed,
   draftBracket,
+  hasPlayableSemis,
   isBye,
   isDead,
   isPassThrough,
+  isThirdPlace,
+  loserOf,
   numberMatches,
   passThroughLabel,
   pendingLabel,
   previewStage,
+  roundName,
   settleBracket,
   singleElimination,
+  totalRounds,
 } from '../src/lib/bracket.js'
+import { teamPhases } from '../src/lib/standings.js'
 
 const makeIds = (n) => Array.from({ length: n }, (_, i) => `team-${i + 1}`)
 const toDbMatches = (rows) => rows.map((m, i) => ({
@@ -183,4 +190,124 @@ test('crossSeed evita cruces del mismo grupo en cantidades pares e impares', () 
   const pairs5 = buildRound1Pairs(seeded5)
   assert.equal(pairs5.filter(([a, b]) => a && b).length, 2)
   assert.equal(pairs5.filter(([a, b]) => Boolean(a) !== Boolean(b)).length, 1)
+})
+
+test('partido por el 3.º puesto: se genera cuando hay 2 semifinales reales y se omite cuando no las hay', () => {
+  for (const n of [4, 7, 8, 13, 14, 15, 16]) {
+    const matches = toDbMatches(singleElimination(makeIds(n), false, { thirdPlace: true }))
+    const third = matches.find(isThirdPlace)
+    assert.ok(third, `debe crear 3.º puesto para n=${n}`)
+    assert.equal(third.round, 0)
+    assert.equal(third.position, 0)
+    assert.equal(totalRounds(matches), bracketRoundCounts(Math.ceil(n / 2)).length)
+    assert.equal(roundName(0, totalRounds(matches)), '3.º puesto')
+
+    const numbers = numberMatches(matches)
+    assert.equal(numbers.size, n, `N partidos reales con 3.º puesto para n=${n}`)
+    assert.equal(numbers.get(third.id), n, `3.º puesto se numera al final (M${n})`)
+
+    const total = totalRounds(matches)
+    const semi1 = matches.find((m) => m.round === total - 1 && m.position === 0)
+    const semi2 = matches.find((m) => m.round === total - 1 && m.position === 1)
+    assert.equal(pendingLabel(third, 'a', matches, numbers), `Perdedor M${numbers.get(semi1.id)}`)
+    assert.equal(pendingLabel(third, 'b', matches, numbers), `Perdedor M${numbers.get(semi2.id)}`)
+
+    const sorted = [...matches].sort(compareMatches)
+    assert.equal(sorted.at(-1).id, third.id)
+  }
+
+  for (const n of [2, 3, 5, 6]) {
+    const matches = toDbMatches(singleElimination(makeIds(n), false, { thirdPlace: true }))
+    assert.equal(hasPlayableSemis(matches), false, `sin 2 semis reales para n=${n}`)
+    assert.equal(matches.some(isThirdPlace), false, `no debe crear 3.º puesto para n=${n}`)
+  }
+})
+
+test('partido por el 3.º puesto recibe perdedores de semifinal, resuelve ganador y revierte al deshacer', () => {
+  let matches = toDbMatches(singleElimination(makeIds(4), false, { thirdPlace: true }))
+  const semi1 = matches.find((m) => m.round === 1 && m.position === 0)
+  const semi2 = matches.find((m) => m.round === 1 && m.position === 1)
+  const final = matches.find((m) => m.round === 2 && m.position === 0)
+  const third = matches.find(isThirdPlace)
+  assert.ok(third)
+
+  // Gana team-1 en Semi 1 -> team-2 va al 3.º puesto (team_a), espera rival.
+  matches = settleBracket(matches.map((m) => (m.id === semi1.id ? { ...m, score_a: 2, score_b: 0, winner_id: 'team-1', status: 'completed' } : m)))
+  let tp = matches.find(isThirdPlace)
+  assert.equal(tp.team_a, 'team-2')
+  assert.equal(tp.team_b, null)
+  assert.equal(tp.status, 'scheduled')
+  assert.equal(tp.winner_id, null)
+
+  // Gana team-3 en Semi 2 -> team-4 va al 3.º puesto (team_b), ya es jugable.
+  matches = settleBracket(matches.map((m) => (m.id === semi2.id ? { ...m, score_a: 2, score_b: 1, winner_id: 'team-3', status: 'completed' } : m)))
+  tp = matches.find(isThirdPlace)
+  assert.equal(tp.team_a, 'team-2')
+  assert.equal(tp.team_b, 'team-4')
+  assert.equal(tp.status, 'scheduled')
+  assert.equal(loserOf(matches.find((m) => m.id === semi2.id)), 'team-4')
+
+  // Estado de equipos en teamPhases mientras el 3.º puesto está pendiente
+  const teams = makeIds(4).map((id) => ({ id, team_name: id, status: 'approved' }))
+  const stages = [{ id: 'stage-1', type: 'single_elim', name: 'Llaves', position: 0, created_at: '2026-11-28T00:00:00Z' }]
+  const phasesDuring = teamPhases(teams, stages, matches, [])
+  assert.deepEqual(phasesDuring.get('team-2'), { tone: 'playing', label: 'En juego · 3.º puesto' })
+  assert.deepEqual(phasesDuring.get('team-4'), { tone: 'playing', label: 'En juego · 3.º puesto' })
+
+  // Se juegan la Final (gana team-1) y el 3.º puesto (gana team-4).
+  matches = settleBracket(matches.map((m) => {
+    if (m.id === final.id) return { ...m, score_a: 2, score_b: 1, winner_id: 'team-1', status: 'completed' }
+    if (m.id === third.id) return { ...m, score_a: 1, score_b: 2, winner_id: 'team-4', status: 'completed' }
+    return m
+  }))
+  const phasesDone = teamPhases(teams, stages, matches, [])
+  assert.deepEqual(phasesDone.get('team-1'), { tone: 'champion', label: 'Campeón' })
+  assert.deepEqual(phasesDone.get('team-3'), { tone: 'approved', label: 'Subcampeón' })
+  assert.deepEqual(phasesDone.get('team-4'), { tone: 'approved', label: '3.º Puesto' })
+  assert.deepEqual(phasesDone.get('team-2'), { tone: 'out', label: '4.º Puesto' })
+
+  // Deshacer 3.º puesto conserva a ambos equipos listos para volver a cargarse.
+  matches = settleBracket(matches.map((m) => (m.id === third.id ? { ...m, score_a: null, score_b: null, winner_id: null, status: 'scheduled' } : m)))
+  tp = matches.find(isThirdPlace)
+  assert.equal(tp.team_a, 'team-2')
+  assert.equal(tp.team_b, 'team-4')
+  assert.equal(tp.status, 'scheduled')
+
+  // Deshacer Final y Semi 2 limpia team_b del 3.º puesto.
+  matches = settleBracket(matches.map((m) => (
+    m.id === final.id || m.id === semi2.id ? { ...m, score_a: null, score_b: null, winner_id: null, status: 'scheduled' } : m
+  )))
+  tp = matches.find(isThirdPlace)
+  assert.equal(tp.team_a, 'team-2')
+  assert.equal(tp.team_b, null)
+})
+
+test('draftBracket y previewStage preservan o retiran el 3.º puesto según las semifinales reales', () => {
+  const pv13 = previewStage('single_elim', 13, { third_place: true })
+  assert.equal(pv13.canThirdPlace, true)
+  assert.ok(pv13.thirdPlace)
+  assert.equal(pv13.matches, 13)
+  assert.equal(pv13.thirdPlace.number, 13)
+  assert.equal(pv13.thirdPlace.a, 'Perdedor M10')
+  assert.equal(pv13.thirdPlace.b, 'Perdedor M11')
+
+  const pv3 = previewStage('single_elim', 3, { third_place: true })
+  assert.equal(pv3.canThirdPlace, false)
+  assert.equal(pv3.thirdPlace, null)
+
+  // Editar llave de 4 equipos conserva el ID del partido por el 3.º puesto.
+  const initial = toDbMatches(singleElimination(makeIds(4), false, { thirdPlace: true }))
+  const initialThird = initial.find(isThirdPlace)
+  const swapped = draftBracket(initial, [
+    { id: initial[0].id, a: 'team-1', b: 'team-4' },
+    { id: initial[1].id, a: 'team-3', b: 'team-2' },
+  ], { third_place: true })
+  assert.equal(swapped.find(isThirdPlace)?.id, initialThird.id)
+
+  // Si se edita a 3 equipos (1 bye en semi), retira automáticamente el 3.º puesto.
+  const shrunk = draftBracket(initial, [
+    { id: initial[0].id, a: 'team-1', b: 'team-2' },
+    { id: initial[1].id, a: 'team-3', b: null },
+  ], { third_place: true })
+  assert.equal(shrunk.some(isThirdPlace), false)
 })

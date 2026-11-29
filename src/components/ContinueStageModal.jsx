@@ -16,12 +16,16 @@ export default function ContinueStageModal({ stage, groups, groupTeams, matches,
   const [perGroup, setPerGroup] = useState(Math.min(Number(stage.config?.qualify_per_group) || 2, Math.max(1, maxGroupSize - 1)))
   const [manual, setManual] = useState({}) // id -> true/false (anula la selección automática)
   const [name, setName] = useState('Llaves')
+  const [thirdPlace, setThirdPlace] = useState(true)
+  const [thirdBo, setThirdBo] = useState(3)
   const [busy, setBusy] = useState(false)
 
   const entries = useMemo(() => groupQualifiers(groups, groupTeams, matches, perGroup), [groups, groupTeams, matches, perGroup])
   const selected = entries.filter((e) => manual[e.id] ?? e.qualified)
   const orderedIds = useMemo(() => crossSeed(selected), [selected])
-  const rounds = previewStage('single_elim', selected.length, {}).rounds ?? 0
+  const bracketPreview = previewStage('single_elim', selected.length, { third_place: thirdPlace })
+  const rounds = bracketPreview.rounds ?? 0
+  const canThirdPlace = Boolean(bracketPreview.canThirdPlace)
   const [roundBo, setRoundBo] = useRoundBo(rounds)
   const pending = matches.filter((m) => m.group_id && m.status !== 'completed').length
   const ties = entries.some((e) => e.tie && (manual[e.id] === undefined))
@@ -35,7 +39,10 @@ export default function ContinueStageModal({ stage, groups, groupTeams, matches,
     setBusy(true)
     let stageId = null
     try {
-      const config = { best_of: roundBo[0], best_of_by_round: roundBo, source_stage: stage.id, qualify_per_group: perGroup }
+      const config = {
+        best_of: roundBo[0], best_of_by_round: roundBo, source_stage: stage.id, qualify_per_group: perGroup,
+        ...(thirdPlace && canThirdPlace ? { third_place: true, best_of_third_place: Number(thirdBo) || roundBo.at(-1) || 3 } : {}),
+      }
       const { data, error } = await supabase.from('stages').insert({
         edition_id: stage.edition_id, game_key: stage.game_key, name: name.trim(), type: 'single_elim', position: nextPosition, config,
       }).select().single()
@@ -92,8 +99,17 @@ export default function ContinueStageModal({ stage, groups, groupTeams, matches,
 
       {selected.length >= 2 && (
         <>
-          <RoundFormat values={roundBo} onChange={setRoundBo} />
-          <StagePreview type="single_elim" total={selected.length} config={{}} roundBo={roundBo} names={orderedIds.map(teamName)} />
+          {canThirdPlace && (
+            <label className="check">
+              <input type="checkbox" checked={thirdPlace} onChange={(e) => setThirdPlace(e.target.checked)} />
+              Incluir partido por el 3.º puesto (perdedores de semifinal)
+            </label>
+          )}
+          <RoundFormat values={roundBo} onChange={setRoundBo}
+            thirdBo={thirdPlace && canThirdPlace ? thirdBo : null}
+            onThirdBo={thirdPlace && canThirdPlace ? setThirdBo : null} />
+          <StagePreview type="single_elim" total={selected.length} config={{ third_place: thirdPlace && canThirdPlace }} roundBo={roundBo}
+            thirdBo={thirdPlace && canThirdPlace ? thirdBo : null} names={orderedIds.map(teamName)} />
         </>
       )}
       <button className="btn btn--primary" disabled={busy || selected.length < 2} onClick={create} type="button">

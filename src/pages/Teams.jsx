@@ -5,7 +5,7 @@ import { ErrorBox, Modal, PageHeader, Spinner, StatusBadge } from '../components
 import { GAME_LABEL, money } from '../lib/format'
 import { publicUrl } from '../lib/storage'
 import { computeStandings, currentFfStandings, teamPhases } from '../lib/standings'
-import { resolveSlots } from '../lib/bracket'
+import { isThirdPlace, loserOf, resolveSlots, totalRounds } from '../lib/bracket'
 import { roomOfStage } from '../lib/rooms'
 import TeamPrizePayments from '../components/TeamPrizePayments'
 
@@ -214,8 +214,28 @@ export default function Teams() {
   }, [data])
 
   const top3 = useMemo(() => {
+    if (game === 'mlbb' && data) {
+      const lastElim = data.stages
+        .filter((s) => s.game_key === 'mlbb' && s.type === 'single_elim')
+        .sort((a, b) => a.position - b.position || String(a.created_at).localeCompare(String(b.created_at)))
+        .at(-1)
+      if (lastElim) {
+        const sm = data.matches.filter((m) => m.stage_id === lastElim.id)
+        const total = totalRounds(sm)
+        const final = sm.find((m) => m.round === total && m.status === 'completed' && m.winner_id && m.team_a && m.team_b)
+        const third = sm.find((m) => isThirdPlace(m) && m.status === 'completed' && m.winner_id && m.team_a && m.team_b)
+        if (final) {
+          const rowById = new Map(rows.map((r) => [r.team.id, r]))
+          const ids = [final.winner_id, loserOf(final), third?.winner_id].filter(Boolean)
+          const podiumRows = ids
+            .map((id, idx) => (rowById.has(id) ? { ...rowById.get(id), rank: idx + 1 } : null))
+            .filter((r) => r && r.team.status !== 'withdrawn')
+          if (podiumRows.length >= 2) return podiumRows
+        }
+      }
+    }
     return rows.filter((r) => r.rank && r.rank <= 3 && r.team.status !== 'withdrawn')
-  }, [rows])
+  }, [rows, data, game])
 
   const reinstate = async (team) => {
     if (!window.confirm(`¿Reincorporar a "${team.team_name}" al torneo?`)) return

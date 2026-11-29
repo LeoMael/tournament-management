@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { dateTime } from '../lib/format'
 import { brRoomLabel } from '../lib/rooms'
+import { compareMatches, isThirdPlace } from '../lib/bracket'
 import { ErrorBox } from './ui'
 
 export default function AssignmentScheduleLinks({ stage, matches, teamName }) {
@@ -26,8 +27,8 @@ export default function AssignmentScheduleLinks({ stage, matches, teamName }) {
   if (!compatible) return null
   const scopes = ff
     ? Array.from({ length: Number(stage.config?.rooms) || 1 }, (_, i) => ({ key: `room-${i + 1}`, room: i + 1, match: null, label: brRoomLabel(stage, i + 1) }))
-    : matches.filter((m) => m.team_a && m.team_b && m.status !== 'completed').sort((a, b) => a.round - b.round || a.position - b.position)
-      .map((m) => ({ key: m.id, match: m.id, room: null, label: `${teamName(m.team_a)} vs ${teamName(m.team_b)}` }))
+    : matches.filter((m) => m.team_a && m.team_b && m.status !== 'completed').sort(compareMatches)
+      .map((m) => ({ key: m.id, match: m.id, room: null, label: `${isThirdPlace(m) ? '3.º puesto · ' : ''}${teamName(m.team_a)} vs ${teamName(m.team_b)}` }))
   const save = async (scope, link) => {
     setBusy(true); setError('')
     try {

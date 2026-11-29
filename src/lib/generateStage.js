@@ -26,9 +26,12 @@ export async function generateStage({ stageId, type, ids, config, ordered = fals
       if (r2.error) throw new Error(r2.error.message)
     }
   } else if (type === 'single_elim') {
-    const rows = singleElimination(ids, !ordered).map((m) => ({
+    const generated = singleElimination(ids, !ordered, { thirdPlace: Boolean(config.third_place) })
+    const total = generated.reduce((max, m) => (m.round > 0 ? Math.max(max, m.round) : max), 0)
+    const thirdBo = Number(config.best_of_third_place) || Number(config.best_of_by_round?.[total - 1]) || bestOf
+    const rows = generated.map((m) => ({
       stage_id: stageId, round: m.round, position: m.position, team_a: m.a, team_b: m.b,
-      best_of: Number(config.best_of_by_round?.[m.round - 1]) || bestOf,
+      best_of: m.round === 0 ? thirdBo : (Number(config.best_of_by_round?.[m.round - 1]) || bestOf),
       winner_id: m.winner, status: m.status ?? (m.winner ? 'completed' : 'scheduled'),
     }))
     const r = await supabase.from('matches').insert(rows)

@@ -74,8 +74,9 @@ export function buildRound1Pairs(items) {
 }
 
 // Eliminación simple natural: floor(n/2) cruces en 1.ª ronda + 1 equipo pasa directo si n es impar.
+// Con `thirdPlace: true` y semifinales reales, agrega el cruce por el 3.º puesto (`round: 0, position: 0`).
 // Devuelve matches [{round, position, a, b, winner, status}].
-export function singleElimination(teamIds, shuffled = true) {
+export function singleElimination(teamIds, shuffled = true, { thirdPlace = false } = {}) {
   const teams = shuffled ? shuffle(teamIds) : [...teamIds]
   if (teams.length < 2) return []
   const r1Pairs = buildRound1Pairs(teams)
@@ -96,7 +97,21 @@ export function singleElimination(teamIds, shuffled = true) {
       })
     }
   }
-  return settleBracket(raw).map((m) => ({
+  const settled = settleBracket(raw)
+  if (thirdPlace && hasPlayableSemis(settled)) {
+    settled.push({
+      id: '0-0',
+      round: 0,
+      position: 0,
+      team_a: null,
+      team_b: null,
+      score_a: null,
+      score_b: null,
+      winner_id: null,
+      status: 'scheduled',
+    })
+  }
+  return settleBracket(settled).map((m) => ({
     round: m.round,
     position: m.position,
     a: m.team_a,
@@ -115,11 +130,29 @@ export function advance(matches, match) {
   return next
 }
 
+// Partido por el 3.º puesto: vive en la misma fase con `round === 0` para no alterar las rondas principales (1..N).
+export const isThirdPlace = (m) => Boolean(m) && m.round === 0
+
+export function loserOf(match) {
+  if (!match || match.status !== 'completed' || !match.team_a || !match.team_b || !match.winner_id) return null
+  if (match.winner_id === match.team_a) return match.team_b
+  if (match.winner_id === match.team_b) return match.team_a
+  return null
+}
+
+// Orden consistente de cruces: rondas 1..N por posición y al final el partido por el 3.º puesto.
+export function compareMatches(a, b) {
+  const ra = isThirdPlace(a) ? Infinity : a.round
+  const rb = isThirdPlace(b) ? Infinity : b.round
+  return ra - rb || a.position - b.position
+}
+
 export function totalRounds(matches) {
-  return matches.reduce((max, m) => Math.max(max, m.round), 0)
+  return matches.reduce((max, m) => (isThirdPlace(m) ? max : Math.max(max, m.round)), 0)
 }
 
 export function roundName(round, total) {
+  if (round === 0) return '3.º puesto'
   const fromEnd = total - round
   if (fromEnd === 0) return 'Final'
   if (fromEnd === 1) return 'Semifinal'
@@ -169,23 +202,42 @@ function sideDead(match, side, matches) {
 // Cruce de ronda 2+ que solo recibe un alimentador activo (el otro lado no existe o está vacío):
 // nunca se juega como partido, su ganador pasa directo a la ronda siguiente apenas se defina.
 export function isPassThrough(match, matches) {
-  if (match.round <= 1 || isBye(match) || isDead(match)) return false
+  if (isThirdPlace(match) || match.round <= 1 || isBye(match) || isDead(match)) return false
   if (match.score_a !== null && match.score_a !== undefined) return false
   return sideDead(match, 'a', matches) !== sideDead(match, 'b', matches)
 }
 
+// Solo tiene sentido un partido por el 3.º puesto si existen dos semifinales reales (con dos perdedores).
+export function hasPlayableSemis(matches) {
+  const total = totalRounds(matches)
+  if (total < 2) return false
+  const semiA = matches.find((m) => m.round === total - 1 && m.position === 0)
+  const semiB = matches.find((m) => m.round === total - 1 && m.position === 1)
+  if (!semiA || !semiB) return false
+  return !isDead(semiA) && !isBye(semiA) && !isPassThrough(semiA, matches)
+    && !isDead(semiB) && !isBye(semiB) && !isPassThrough(semiB, matches)
+}
+
 // Numera los cruces reales (sin byes, vacíos ni pases directos) por ronda y posición: M1, M2…
+// El partido por el 3.º puesto se numera al final para no desplazar la numeración existente.
 export function numberMatches(matches) {
   const map = new Map()
   let n = 0
-  ;[...matches].sort((a, b) => a.round - b.round || a.position - b.position).forEach((m) => {
+  ;[...matches].sort(compareMatches).forEach((m) => {
     if (!isBye(m) && !isDead(m) && !isPassThrough(m, matches)) map.set(m.id, ++n)
   })
   return map
 }
 
-// Texto de un cupo vacío: "Ganador M3" (el cruce que lo alimenta), "Sin rival" o "Por definir".
+// Texto de un cupo vacío: "Ganador M3" (o "Perdedor M3" en el 3.º puesto), "Sin rival" o "Por definir".
 export function pendingLabel(match, side, matches, numbers) {
+  if (isThirdPlace(match)) {
+    const total = totalRounds(matches)
+    const semi = matches.find((m) => m.round === total - 1 && m.position === (side === 'a' ? 0 : 1))
+    if (!semi || isDead(semi) || isBye(semi) || isPassThrough(semi, matches)) return 'Por definir'
+    const n = numbers.get(semi.id)
+    return n ? `Perdedor M${n}` : 'Por definir'
+  }
   if (match.round === 1) return 'Por definir'
   const feeder = matches.find((m) => m.round === match.round - 1 && m.position === match.position * 2 + (side === 'a' ? 0 : 1))
   if (!feeder || isDead(feeder)) return 'Sin rival'
@@ -238,7 +290,11 @@ export function previewStage(type, n, config, names = null) {
         })
       }
     }
-    const settled = settleBracket(raw)
+    const settledMain = settleBracket(raw)
+    const canThirdPlace = hasPlayableSemis(settledMain)
+    const settled = config?.third_place && canThirdPlace
+      ? settleBracket([...settledMain, { id: '0-0', round: 0, position: 0, team_a: null, team_b: null, score_a: null, score_b: null, winner_id: null, status: 'scheduled' }])
+      : settledMain
     const numbers = numberMatches(settled)
     const columns = counts.map((_, idx) => {
       const r = idx + 1
@@ -265,7 +321,16 @@ export function previewStage(type, n, config, names = null) {
         })
       return { round: r, boxes }
     })
-    return { kind: 'single_elim', size: n, r1Matches: Math.floor(n / 2), byes: n % 2, rounds: counts.length, columns, matches: numbers.size, valid: true }
+    const thirdMatch = settled.find(isThirdPlace)
+    const thirdPlace = thirdMatch ? {
+      key: thirdMatch.id,
+      bye: false,
+      passThrough: false,
+      number: numbers.get(thirdMatch.id) ?? null,
+      a: pendingLabel(thirdMatch, 'a', settled, numbers),
+      b: pendingLabel(thirdMatch, 'b', settled, numbers),
+    } : null
+    return { kind: 'single_elim', size: n, r1Matches: Math.floor(n / 2), byes: n % 2, rounds: counts.length, columns, canThirdPlace, thirdPlace, matches: numbers.size, valid: true }
   }
   const lobbies = Math.floor(Number(config.lobbies) || 0)
   return { kind: 'battle_royale', lobbies, valid: n >= 2 && lobbies >= 1 && lobbies <= 20 }
@@ -327,7 +392,7 @@ export const qualifyText = (n) => (n === 1 ? 'Clasifica el primero de cada grupo
 export function settleBracket(matches) {
   const list = matches.map((m) => ({ ...m }))
   const at = (round, position) => list.find((m) => m.round === round && m.position === position)
-  const total = list.reduce((max, m) => Math.max(max, m.round), 0)
+  const total = totalRounds(list)
   for (let r = 1; r <= total; r++) {
     for (const m of list.filter((x) => x.round === r).sort((a, b) => a.position - b.position)) {
       let deadA
@@ -358,6 +423,19 @@ export function settleBracket(matches) {
       }
     }
   }
+  const third = list.find(isThirdPlace)
+  if (third) {
+    const semiA = at(total - 1, 0)
+    const semiB = at(total - 1, 1)
+    third.team_a = loserOf(semiA)
+    third.team_b = loserOf(semiB)
+    if (third.score_a === null || third.score_a === undefined) {
+      third.score_a = null
+      third.score_b = null
+      third.winner_id = null
+      third.status = 'scheduled'
+    }
+  }
   return list
 }
 
@@ -377,6 +455,7 @@ export function draftBracket(matches, pairsOrSlots, config = {}) {
   const counts = bracketRoundCounts(Math.max(1, pairs.length))
   const byId = new Map(matches.map((m) => [m.id, m]))
   const upperByPos = new Map(matches.filter((m) => m.round > 1).map((m) => [`${m.round}-${m.position}`, m]))
+  const existingThird = matches.find(isThirdPlace)
   const stageId = matches[0]?.stage_id
   const boFor = (roundIndex) => {
     const fromConfig = Number(config?.best_of_by_round?.[roundIndex])
@@ -403,7 +482,17 @@ export function draftBracket(matches, pairsOrSlots, config = {}) {
         : { id: `draft-${r}-${p}`, _new: true, stage_id: stageId, round: r, position: p, team_a: null, team_b: null, best_of: boFor(r - 1), ...blank })
     }
   }
-  return settleBracket(next)
+  const settledMain = settleBracket(next)
+  if ((existingThird || config?.third_place) && hasPlayableSemis(settledMain)) {
+    const thirdBo = [1, 3, 5].includes(Number(config?.best_of_third_place))
+      ? Number(config.best_of_third_place)
+      : existingThird?.best_of ?? boFor(counts.length - 1)
+    settledMain.push(existingThird
+      ? { ...existingThird, ...blank, round: 0, position: 0, team_a: null, team_b: null }
+      : { id: 'draft-0-0', _new: true, stage_id: stageId, round: 0, position: 0, team_a: null, team_b: null, best_of: thirdBo, ...blank })
+    return settleBracket(settledMain)
+  }
+  return settledMain
 }
 
 // Una sala de Free Fire admite hasta 12 escuadras. Con más equipos hacen falta varias salas.

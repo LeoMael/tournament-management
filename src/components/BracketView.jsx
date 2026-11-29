@@ -3,7 +3,16 @@
 // el peso vertical de cada nodo según los cruces de la 1.ª ronda que lo alimentan.
 // Solo dibuja la estructura; el contenido de cada cruce lo pinta `renderMatch`.
 //   rounds: [{ round, name, matches: [{ key, … }] }]
-export default function BracketView({ rounds, renderMatch, renderHeaderExtra, compact = false }) {
+//   thirdPlace: opcional; se muestra en un bloque aparte bajo la llave para no alterar las conexiones de la Final.
+export default function BracketView({
+  rounds,
+  renderMatch,
+  renderHeaderExtra,
+  thirdPlace = null,
+  renderThirdPlace,
+  renderThirdPlaceHeaderExtra,
+  compact = false,
+}) {
   const weightsByRound = []
   rounds.forEach((round, ri) => {
     if (ri === 0) {
@@ -14,7 +23,7 @@ export default function BracketView({ rounds, renderMatch, renderHeaderExtra, co
     }
   })
 
-  return (
+  const tree = (
     <div className={`brv ${compact ? 'brv--compact' : ''}`}>
       {rounds.map((round, ri) => {
         const hasNext = ri < rounds.length - 1
@@ -42,6 +51,23 @@ export default function BracketView({ rounds, renderMatch, renderHeaderExtra, co
           </div>
         )
       })}
+    </div>
+  )
+
+  if (!thirdPlace) return tree
+
+  return (
+    <div className={`brv-wrap ${compact ? 'brv-wrap--compact' : ''}`}>
+      {tree}
+      <section className="brv-third" aria-label="Partido por el tercer puesto">
+        <header className="brv-head">
+          <h4>3.º puesto</h4>
+          {renderThirdPlaceHeaderExtra?.()}
+        </header>
+        <div className="brv-third-card">
+          {(renderThirdPlace ?? renderMatch)(thirdPlace, { round: 0, name: '3.º puesto' })}
+        </div>
+      </section>
     </div>
   )
 }

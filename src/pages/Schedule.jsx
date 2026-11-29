@@ -6,7 +6,7 @@ import QuickAssignModal from '../components/QuickAssignModal'
 import EventModal from '../components/EventModal'
 import ScheduleAgenda from '../components/ScheduleAgenda'
 import { GAME_LABEL, toLocalInput } from '../lib/format'
-import { isBye, isDead, isPassThrough, numberMatches, pendingLabel } from '../lib/bracket'
+import { compareMatches, isBye, isDead, isPassThrough, isThirdPlace, numberMatches, pendingLabel, totalRounds } from '../lib/bracket'
 import { groupByDay } from '../lib/schedule'
 
 const TYPE_LABEL = { groups: 'Fase de grupos', single_elim: 'Eliminación directa', battle_royale: 'Battle Royale' }
@@ -71,17 +71,26 @@ export default function Schedule() {
     if (!data) return []
     return data.stages.flatMap((stage) => {
       const all = data.matches.filter((m) => m.stage_id === stage.id)
+      const total = stage.type === 'single_elim' ? totalRounds(all) : 0
       const numbers = numberMatches(all)
       const name = (id, m, side) => (id ? data.names.get(id) ?? '—' : pendingLabel(m, side, all, numbers))
-      return all.filter((m) => !isBye(m) && !isDead(m) && !isPassThrough(m, all)).sort((a, b) => a.round - b.round || a.position - b.position).map((m) => {
+      return all.filter((m) => !isBye(m) && !isDead(m) && !isPassThrough(m, all)).sort(compareMatches).map((m) => {
         let title
         let detail = ''
         if (stage.type === 'battle_royale') title = `Partida ${m.round}`
         else {
           title = `${name(m.team_a, m, 'a')} vs ${name(m.team_b, m, 'b')}`
-          detail = stage.type === 'groups' ? `${data.groups.get(m.group_id) ?? 'Grupo'} · Ronda ${m.round}` : `M${numbers.get(m.id)} · BO${m.best_of}`
+          detail = stage.type === 'groups'
+            ? `${data.groups.get(m.group_id) ?? 'Grupo'} · Ronda ${m.round}`
+            : `${isThirdPlace(m) ? '3.º puesto · ' : ''}M${numbers.get(m.id)} · BO${m.best_of}`
         }
-        return { ...m, kind: 'match', game: stage.game_key, title, stage: stage.name, stageId: stage.id, sub: `${stage.name}${detail ? ` · ${detail}` : ''}`, done: m.status === 'completed' }
+        return {
+          ...m,
+          sortRound: isThirdPlace(m) ? total : m.round,
+          sortPosition: isThirdPlace(m) ? 1 : m.position,
+          kind: 'match', game: stage.game_key, title, stage: stage.name, stageId: stage.id,
+          sub: `${stage.name}${detail ? ` · ${detail}` : ''}`, done: m.status === 'completed',
+        }
       })
     })
   }, [data])
@@ -167,7 +176,7 @@ export default function Schedule() {
       </div>
 
       {assigning && stage && (
-        <QuickAssignModal items={pending.map((m) => ({ id: m.id, label: m.title, round: m.round, position: m.position, hasTime: false }))}
+        <QuickAssignModal items={pending.map((m) => ({ id: m.id, label: m.title, round: m.sortRound, position: m.sortPosition, hasTime: false }))}
           onClose={() => setAssigning(false)} onApply={applyAuto} />
       )}
       {timeFor && <TimeModal match={timeFor} onClose={() => setTimeFor(null)} onSaved={load} />}

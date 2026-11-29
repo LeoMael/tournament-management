@@ -410,6 +410,12 @@ tbody tr:hover td { background: var(--surface-2); }
 /* ---------- Llave con conexiones (BracketView) y cruce (MatchCard) ---------- */
 .brv { --w: 236px; --gap: 48px; --line: var(--border-strong); display: flex; overflow: auto; padding: 4px 4px 16px; align-items: stretch; }
 .brv--compact { --w: 184px; --gap: 32px; }
+.brv-wrap { display: grid; gap: 14px; }
+.brv-third { width: min(260px, 100%); display: grid; gap: 4px; padding-top: 12px; border-top: 1px dashed var(--border-strong); }
+.brv-wrap--compact .brv-third { width: min(196px, 100%); padding-top: 10px; }
+.brv-third-head-actions { display: inline-flex; align-items: center; gap: 6px; }
+.brv-third-card > .bm { width: 100%; border-color: color-mix(in srgb, #d97706 45%, var(--border-strong)); }
+.brv-third-card > .bm.bm--done { border-color: var(--ok); }
 .brv-round { width: var(--w); flex: none; display: flex; flex-direction: column; }
 .brv-round + .brv-round { margin-left: var(--gap); }
 .brv-head { height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }

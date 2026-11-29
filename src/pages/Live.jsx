@@ -4,7 +4,7 @@ import { useToast } from '../context/ToastContext'
 import { ErrorBox, PageHeader, Spinner } from '../components/ui'
 import { GAME_LABEL } from '../lib/format'
 import { roomOfStage } from '../lib/rooms'
-import { resolveSlots } from '../lib/bracket'
+import { compareMatches, isThirdPlace, resolveSlots } from '../lib/bracket'
 
 const PLATFORMS = ['YouTube', 'Facebook', 'TikTok', 'Twitch', 'Instagram', 'Kick', 'X (Twitter)']
 const OTHER = 'Otro'
@@ -185,7 +185,7 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
     if (!currentMlbbStage) return []
     return matches
       .filter((m) => m.stage_id === currentMlbbStage.id)
-      .sort((a, b) => a.round - b.round || a.position - b.position)
+      .sort(compareMatches)
   }, [matches, currentMlbbStage])
 
   const filteredMlbbMatches = useMemo(() => {
@@ -211,7 +211,7 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
         const tB = regsMap.get(m.team_b)
         const nameA = tA ? `${tA.team_name} (${tA.institution === 'UNAP' ? 'UNAP' : (tA.other_institution || 'Otra')} — ${tA.professional_school || 'Sin carrera'})` : 'Por definir'
         const nameB = tB ? `${tB.team_name} (${tB.institution === 'UNAP' ? 'UNAP' : (tB.other_institution || 'Otra')} — ${tB.professional_school || 'Sin carrera'})` : 'Por definir'
-        return `Cruce ${i + 1} (Ronda ${m.round}): ${nameA} VS ${nameB}`
+        return `Cruce ${i + 1} (${isThirdPlace(m) ? '3.º puesto' : `Ronda ${m.round}`}): ${nameA} VS ${nameB}`
       })
     ]
     navigator.clipboard.writeText(lines.join('\n'))
@@ -466,7 +466,7 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
                       return (
                         <tr key={m.id}>
                           <td>
-                            <span className="live-slot-badge">R{m.round} · #{m.position + 1}</span>
+                            <span className="live-slot-badge">{isThirdPlace(m) ? '3.º puesto' : `R${m.round} · #${m.position + 1}`}</span>
                           </td>
                           <td>
                             {tA ? (
