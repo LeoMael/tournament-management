@@ -1,10 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import ThemeToggle from './ThemeToggle'
 import WhatsAppTargetPicker from './WhatsAppTargetPicker'
 import { ROLE_LABEL, canAccess } from '../lib/permissions'
+import { activateMobileMenu } from '../lib/mobileMenu'
+
+const mobileQuery = '(max-width: 880px)'
+const subscribeMobile = (listener) => {
+  const media = window.matchMedia(mobileQuery)
+  media.addEventListener('change', listener)
+  return () => media.removeEventListener('change', listener)
+}
+const mobileSnapshot = () => window.matchMedia(mobileQuery).matches
 
 const icon = (d) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
@@ -58,6 +67,23 @@ export default function Layout() {
   const { user, role, signOut } = useAuth()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const isMobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, () => false)
+  const drawerOpen = isMobile && menuOpen
+  const panelRef = useRef(null), triggerRef = useRef(null), closeRef = useRef(null)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
+
+  useEffect(() => {
+    const media = window.matchMedia(mobileQuery)
+    const closeOnDesktop = () => { if (!media.matches) closeMenu() }
+    media.addEventListener('change', closeOnDesktop)
+    return () => media.removeEventListener('change', closeOnDesktop)
+  }, [closeMenu])
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined
+    return activateMobileMenu({ panel: panelRef.current, closeButton: closeRef.current, trigger: triggerRef.current, onClose: closeMenu })
+  }, [drawerOpen, closeMenu])
 
   useEffect(() => {
     supabase.from('tournament_settings').select('registration_open').eq('id', 1).maybeSingle()
@@ -66,10 +92,16 @@ export default function Layout() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      {drawerOpen && <button className="mobile-menu-backdrop" type="button" tabIndex={-1} aria-label="Cerrar menú" onClick={closeMenu} />}
+      <aside ref={panelRef} id="panel-navigation" className={`sidebar ${drawerOpen ? 'sidebar--open' : ''}`}
+        role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen ? true : undefined} aria-label="Menú del panel"
+        aria-hidden={isMobile && !drawerOpen ? true : undefined} inert={isMobile && !drawerOpen ? true : undefined}>
         <div className="brand">
           <span className="brand-mark">R//</span>
           <div><strong>RAGNAROK</strong><small>Admin · U-Series</small></div>
+          <button ref={closeRef} className="icon-btn mobile-menu-close" type="button" aria-label="Cerrar menú" onClick={closeMenu}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
         </div>
         <nav aria-label="Principal" style={{ display: 'grid', gap: 18 }}>
           {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => canAccess(role, item.to)) }))
@@ -78,7 +110,7 @@ export default function Layout() {
             <div className="nav-group" key={group.label}>
               <span className="nav-label">{group.label}</span>
               {group.items.map(({ to, label, end, icon: ic }) => (
-                <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item${isActive ? ' nav-item--active' : ''}`}>
+                <NavLink key={to} to={to} end={end} onClick={closeMenu} className={({ isActive }) => `nav-item${isActive ? ' nav-item--active' : ''}`}>
                   {ic}{label}
                 </NavLink>
               ))}
@@ -91,15 +123,18 @@ export default function Layout() {
             <span className="avatar" aria-hidden="true">{user?.email?.[0] ?? '?'}</span>
             <span title={user?.email}>{user?.email}<small style={{ display: 'block', opacity: 0.7 }}>{ROLE_LABEL[role]}</small></span>
           </div>
-          <button type="button" className="btn btn--sm" onClick={signOut}>Cerrar sesión</button>
+          <button type="button" className="btn btn--sm" onClick={() => { closeMenu(); signOut() }}>Cerrar sesión</button>
         </div>
       </aside>
-      <div className="main">
+      <div className="main" inert={drawerOpen ? true : undefined}>
         <header className="topbar">
-          <div className="crumbs">RAGNAROK <span aria-hidden="true">/</span> <b>{TITLES[pathname] ?? ''}</b></div>
+          <button ref={triggerRef} type="button" className="icon-btn mobile-menu-toggle" aria-label="Abrir menú" aria-controls="panel-navigation" aria-expanded={drawerOpen} onClick={() => setMenuOpen(true)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <div className="crumbs"><span className="crumb-brand">RAGNAROK</span><span className="crumb-separator" aria-hidden="true">/</span><b>{TITLES[pathname] ?? ''}</b></div>
           <div className="topbar-right">
             {open !== null && (
-              <span className="live-chip" style={open ? undefined : { color: 'var(--bad)', background: 'var(--bad-soft)' }}>
+              <span className="live-chip" title={open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} aria-label={open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} style={open ? undefined : { color: 'var(--bad)', background: 'var(--bad-soft)' }}>
                 <i />{open ? 'INSCRIPCIONES ABIERTAS' : 'INSCRIPCIONES CERRADAS'}
               </span>
             )}
