@@ -22,6 +22,22 @@ test('MLBB conserva juego y puesto; no confunde Yape con contacto', () => {
   assert.equal(link.pathname, '/51987654321')
 })
 
+test('acepta el contrato real del RPC sin game_key en cada equipo y valida el contexto', () => {
+  const rpcTeam = { ...team }
+  delete rpcTeam.game_key
+  for (const game of ['ff', 'mlbb']) {
+    const batch = { ...settlement, game_key: game }
+    const context = { edition_id: settlement.edition_id, game_key: game, teams: [rpcTeam] }
+    const link = new URL(teamPrizeNoticeLink(batch, payment, rpcTeam, context))
+    assert.equal(link.pathname, '/51987654321')
+    assert.ok(link.searchParams.get('text').includes('912345678'))
+    assert.equal(teamPrizeNoticeLink(batch, payment, rpcTeam, { ...context, edition_id: 'otra' }), null)
+    assert.equal(teamPrizeNoticeLink(batch, payment, rpcTeam, { ...context, game_key: 'otro' }), null)
+    assert.equal(teamPrizeNoticeLink(batch, { ...payment, paid_at: null }, rpcTeam, context), null)
+    assert.equal(teamPrizeNoticeLink(batch, payment, rpcTeam), null)
+  }
+})
+
 test('no prepara avisos para pendientes, premios cero, otro equipo/lote/edición o contacto inválido', () => {
   for (const patch of [{ paid_at: null }, { amount: 0 }, { amount: 'abc' }, { settlement_id: 'other' }, { edition_id: 'old' }, { registration_id: 'other' }, { prize_yape_phone: '' }, { place: 4 }]) assert.equal(teamPrizeNoticeLink(settlement, { ...payment, ...patch }, team), null)
   assert.equal(teamPrizeNoticeLink(settlement, payment, { ...team, captain_whatsapp: '' }), null)

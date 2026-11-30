@@ -109,7 +109,7 @@ export default function TeamPrizePayments({ game, editionId }) {
           {data.payments.map((payment) => {
             const hasMoney = Number(payment.amount) > 0
             const team = data.context.teams.find((row) => row.id === payment.registration_id)
-            const notice = teamPrizeNoticeLink(data.settlement, payment, team)
+            const notice = teamPrizeNoticeLink(data.settlement, payment, team, data.context)
             return <tr key={payment.id}>
               <td><strong>{payment.place}.º</strong></td>
               <td><strong>{payment.team_name}</strong><small className="team-prizes__note">{payment.registered_name}</small></td>

@@ -11,12 +11,14 @@ export function teamPrizeTotals(payments) {
   return { total: total / 100, paid: paid / 100, due: (total - paid) / 100, deliveriesPending }
 }
 
-export function teamPrizeNoticeLink(settlement, payment, team) {
+export function teamPrizeNoticeLink(settlement, payment, team, context) {
   const phone = whatsappPhone(team?.captain_whatsapp)
   const amount = Number(payment?.amount)
+  // team_prize_context filtra por juego, pero sus equipos no incluyen game_key.
+  const game = team?.game_key ?? (context?.edition_id === settlement?.edition_id ? context?.game_key : undefined)
   if (!phone || !['ff', 'mlbb'].includes(settlement?.game_key)
     || payment?.settlement_id !== settlement?.id || payment?.edition_id !== settlement?.edition_id
-    || team?.id !== payment?.registration_id || team?.game_key !== settlement?.game_key
+    || team?.id !== payment?.registration_id || game !== settlement?.game_key
     || !/^[0-9]{8,15}$/.test(payment?.prize_yape_phone ?? '')
     || !payment?.paid_at || !Number.isFinite(amount) || amount <= 0
     || ![1, 2, 3].includes(payment?.place)) return null
