@@ -56,7 +56,7 @@ begin
   exception when raise_exception then if sqlerrm not like '%finalizad%' then raise; end if; end;
   execute 'set local role anon';
   result:=current_edition_lifecycle();
-  if result->>'id'<>e::text or result->>'finished_at' is null or exists(select 1 from jsonb_object_keys(result) k where k not in('id','name','finished_at','finish_scope')) then raise exception 'TEST: estado público incorrecto'; end if;
+  if result->>'id'<>e::text or result->>'finished_at' is null or exists(select 1 from jsonb_object_keys(result) k where k not in('id','name','finished_at','finish_scope','archive_scope')) or (result ? 'archive_scope' and result->>'archive_scope'<>'teams') then raise exception 'TEST: estado público incorrecto'; end if;
   execute 'reset role';
   perform close_tournament_edition(e,(select name from tournament_editions where id=e),'Segunda edición después del cierre',now()+interval '30 days');
   if current_edition_id()=e or exists(select 1 from tournament_editions where id=current_edition_id() and finished_at is not null) then raise exception 'TEST: siguiente edición finalizada'; end if;

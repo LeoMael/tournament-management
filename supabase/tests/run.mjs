@@ -19,6 +19,8 @@ try {
   `)
   const files = ['01_schema.sql', '02_seed.sql', ...fs.readdirSync(root + 'migrations').filter((x) => x.endsWith('.sql')).sort().map((x) => 'migrations/' + x)]
   for (const file of files) {
+    // Verifica los contratos históricos antes de la separación autorizada en 047.
+    if (file === 'migrations/047_archive_teams_without_ff_rooms.sql') break
     if (file === 'migrations/036_public_team_list_visibility.sql') await db.exec(fs.readFileSync(root + 'tests/team_visibility_before.sql', 'utf8'))
     if (file === 'migrations/035_delete_open_ff_rooms.sql') {
       await db.exec(fs.readFileSync(root + 'tests/ff_results_preserve_before.sql', 'utf8'))
@@ -145,6 +147,16 @@ try {
   console.log('PASS finish_teams_independent_rooms.sql')
   await db.exec(fs.readFileSync(root + 'tests/finish_safe_updates.sql', 'utf8'))
   console.log('PASS finish_safe_updates.sql')
+  for (const file of files.slice(files.indexOf('migrations/047_archive_teams_without_ff_rooms.sql'))) {
+    await db.exec(fs.readFileSync(root + file, 'utf8'))
+    console.log('OK', file)
+  }
+  await db.exec(fs.readFileSync(root + 'tests/archive_teams_independent_rooms.sql', 'utf8'))
+  console.log('PASS archive_teams_independent_rooms.sql')
+  for (const file of ['team_prize_payments.sql', 'finish_tournament_edition.sql', 'tournament_permissions.sql']) {
+    await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
+    console.log('PASS post-047', file)
+  }
 } finally {
   await db.close()
 }

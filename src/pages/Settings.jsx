@@ -15,6 +15,7 @@ function GeneralCard({ initial, onSaved }) {
     registration_open: initial.registration_open,
     solo_enabled: initial.solo_enabled ?? false,
     deadline: toLocalInput(initial.registration_deadline),
+    rooms_deadline: toLocalInput(initial.ff_rooms_registration_deadline ?? initial.registration_deadline),
     yape_number: initial.yape_number,
     yape_holder: initial.yape_holder,
     contact_whatsapp: initial.contact_whatsapp,
@@ -39,6 +40,7 @@ function GeneralCard({ initial, onSaved }) {
         registration_open: form.registration_open,
         ...(initial.solo_enabled !== undefined ? { solo_enabled: form.solo_enabled } : {}),
         registration_deadline: new Date(form.deadline).toISOString(),
+        ...(initial.ff_rooms_registration_deadline !== undefined ? { ff_rooms_registration_deadline: new Date(form.rooms_deadline).toISOString() } : {}),
         yape_number: form.yape_number.trim(),
         yape_holder: form.yape_holder.trim(),
         contact_whatsapp: form.contact_whatsapp.replace(/\D/g, ''),
@@ -71,9 +73,10 @@ function GeneralCard({ initial, onSaved }) {
         Habilitar Free Fire Solo por kills (independiente de escuadras)
       </label>}
       <div className="form-row">
-        <label className="field"><span>Cierre de inscripciones (hora local)</span>
+        <label className="field"><span>Cierre del torneo por equipos (hora local)</span>
           <input type="datetime-local" required value={form.deadline} onChange={(e) => set('deadline', e.target.value)} />
         </label>
+        {initial.ff_rooms_registration_deadline !== undefined && <label className="field"><span>Cierre general de salas Free Fire (hora local)</span><input type="datetime-local" required value={form.rooms_deadline} onChange={(e) => set('rooms_deadline', e.target.value)} /></label>}
         <label className="field"><span>WhatsApp de contacto</span>
           <input value={form.contact_whatsapp} maxLength={15} inputMode="tel" onChange={(e) => set('contact_whatsapp', e.target.value)} />
         </label>

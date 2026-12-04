@@ -11,6 +11,7 @@ import Solo, { RoomForm } from './Solo'
 import FfRoomForm from '../components/FfRoomForm'
 import FfRoomWorkspace from '../components/FfRoomWorkspace'
 import '../ff-rooms.css'
+import { ffRoomSettings } from '../lib/ffRoomSettings'
 
 export default function FreeFireRooms() {
   const { isAdmin } = useAuth()
@@ -32,10 +33,10 @@ export default function FreeFireRooms() {
   }
   useEffect(() => {
     let active = true
-    supabase.from('tournament_settings').select('edition_id,registration_deadline,registration_open').eq('id', 1).single().then((result) => {
+    supabase.from('tournament_settings').select('*').eq('id', 1).single().then((result) => {
       if (!active) return
       if (result.error) setError(result.error.message)
-      else { setSettings(result.data); setError('') }
+      else { setSettings(ffRoomSettings(result.data)); setError('') }
     })
     return () => { active = false }
   }, [refreshKey])

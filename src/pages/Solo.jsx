@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ffRoomSettings } from '../lib/ffRoomSettings'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -51,9 +52,9 @@ export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '
   }, [resultDrafts])
   const load = useCallback(async (focusId) => {
     try {
-      const [rooms, registrations, results, payments, settings] = await Promise.all([allRows('solo_rooms'), allRows('solo_registrations'), allRows('solo_results', 'registration_id'), allRows('solo_payments'), supabase.from('tournament_settings').select('edition_id,solo_enabled,registration_deadline').eq('id', 1).single()])
+      const [rooms, registrations, results, payments, settings] = await Promise.all([allRows('solo_rooms'), allRows('solo_registrations'), allRows('solo_results', 'registration_id'), allRows('solo_payments'), supabase.from('tournament_settings').select('*').eq('id', 1).single()])
       if (settings.error) throw settings.error
-      setData({ rooms: rooms.sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at)), registrations, results, payments, settings: settings.data }); setError('')
+      setData({ rooms: rooms.sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at)), registrations, results, payments, settings: ffRoomSettings(settings.data) }); setError('')
       if (typeof focusId === 'string' && focusId) { setSelected(focusId); setRoomFilter('all'); setView('registrations') }
     } catch (err) { setError(`${err.message}. ${MIGRATION_MESSAGE}`) }
   }, [])
