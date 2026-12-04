@@ -143,6 +143,8 @@ try {
   console.log('PASS finish_tournament_edition.sql')
   await db.exec(fs.readFileSync(root + 'tests/finish_teams_independent_rooms.sql', 'utf8'))
   console.log('PASS finish_teams_independent_rooms.sql')
+  await db.exec(fs.readFileSync(root + 'tests/finish_safe_updates.sql', 'utf8'))
+  console.log('PASS finish_safe_updates.sql')
 } finally {
   await db.close()
 }
