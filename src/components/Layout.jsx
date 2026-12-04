@@ -145,8 +145,8 @@ export default function Layout() {
           <div className="crumbs"><span className="crumb-brand">RAGNAROK</span><span className="crumb-separator" aria-hidden="true">/</span><b>{TITLES[pathname] ?? ''}</b></div>
           <div className="topbar-right">
             {open !== null && (
-              <span className="live-chip" title={finished ? 'Torneo finalizado' : open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} aria-label={finished ? 'Torneo finalizado' : open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} style={finished ? { color: 'var(--accent)', background: 'var(--accent-soft)' } : open ? undefined : { color: 'var(--bad)', background: 'var(--bad-soft)' }}>
-                <i />{finished ? 'TORNEO FINALIZADO' : open ? 'INSCRIPCIONES ABIERTAS' : 'INSCRIPCIONES CERRADAS'}
+              <span className="live-chip" title={finished ? 'Torneo por equipos finalizado' : open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} aria-label={finished ? 'Torneo por equipos finalizado' : open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} style={finished ? { color: 'var(--accent)', background: 'var(--accent-soft)' } : open ? undefined : { color: 'var(--bad)', background: 'var(--bad-soft)' }}>
+                <i />{finished ? 'TORNEO POR EQUIPOS FINALIZADO' : open ? 'INSCRIPCIONES ABIERTAS' : 'INSCRIPCIONES CERRADAS'}
               </span>
             )}
             <ThemeToggle />

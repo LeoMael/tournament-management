@@ -38,22 +38,25 @@ begin
   result:=finish_tournament_edition(e,(select name from tournament_editions where id=e));
   finished:=(result->>'finished_at')::timestamptz;
   if finished is null or current_edition_id()<>e or (select count(*) from tournament_editions)<>n or exists(select 1 from tournament_archive_records where edition_id=e) then raise exception 'TEST: finaliza creando o archivando edición'; end if;
-  if exists(select 1 from tournament_settings where registration_open or solo_enabled) or exists(select 1 from games where is_open or live) or exists(select 1 from individual_settings where is_open) then raise exception 'TEST: deja inscripciones o emisiones abiertas'; end if;
+  if exists(select 1 from games where is_open or live) or exists(select 1 from individual_settings where is_open) then raise exception 'TEST: deja inscripciones o emisiones de equipos abiertas'; end if;
+  if current_edition_lifecycle()->>'finish_scope'='teams' then
+    if not exists(select 1 from tournament_settings where registration_open and solo_enabled) then raise exception 'TEST: cambia interruptores de salas'; end if;
+  elsif exists(select 1 from tournament_settings where registration_open or solo_enabled) then raise exception 'TEST: cierre anterior deja interruptores abiertos'; end if;
   select jsonb_build_object('registrations',(select jsonb_agg(to_jsonb(x) order by id) from registrations x),
     'results',(select jsonb_agg(to_jsonb(x) order by registration_id) from match_results x),
     'payments',(select jsonb_agg(to_jsonb(x) order by id) from team_prize_payments x)) into after_rows;
   if before_rows is distinct from after_rows then raise exception 'TEST: altera datos al finalizar'; end if;
   if not exists(select 1 from public_stages where id=s) or not exists(select 1 from public_match_results where match_id=m) then raise exception 'TEST: oculta los resultados públicos'; end if;
   if (finish_tournament_edition(e,(select name from tournament_editions where id=e))->>'finished_at')::timestamptz<>finished then raise exception 'TEST: no es idempotente'; end if;
-  begin update tournament_settings set registration_open=true; raise exception 'TEST: reabre inscripción';
-  exception when raise_exception then if sqlerrm not like 'La edición está finalizada%' then raise; end if; end;
+  begin update games set is_open=true; raise exception 'TEST: reabre inscripción';
+  exception when raise_exception then if sqlerrm not like '%finalizad%' then raise; end if; end;
   begin update match_results set kills=99 where match_id=m; raise exception 'TEST: modifica resultados';
-  exception when raise_exception then if sqlerrm not like 'La edición está finalizada%' then raise; end if; end;
+  exception when raise_exception then if sqlerrm not like '%finalizad%' then raise; end if; end;
   begin update team_prize_payments set amount=1 where settlement_id=batch; raise exception 'TEST: modifica pagos';
-  exception when raise_exception then if sqlerrm not like 'La edición está finalizada%' then raise; end if; end;
+  exception when raise_exception then if sqlerrm not like '%finalizad%' then raise; end if; end;
   execute 'set local role anon';
   result:=current_edition_lifecycle();
-  if result->>'id'<>e::text or result->>'finished_at' is null or (select count(*) from jsonb_object_keys(result))<>3 then raise exception 'TEST: estado público incorrecto'; end if;
+  if result->>'id'<>e::text or result->>'finished_at' is null or exists(select 1 from jsonb_object_keys(result) k where k not in('id','name','finished_at','finish_scope')) then raise exception 'TEST: estado público incorrecto'; end if;
   execute 'reset role';
   perform close_tournament_edition(e,(select name from tournament_editions where id=e),'Segunda edición después del cierre',now()+interval '30 days');
   if current_edition_id()=e or exists(select 1 from tournament_editions where id=current_edition_id() and finished_at is not null) then raise exception 'TEST: siguiente edición finalizada'; end if;
