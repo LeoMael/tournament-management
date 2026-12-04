@@ -34,7 +34,7 @@ function ConfirmPrizes({ context, busy, onClose, onConfirm }) {
           <label className="field"><span>Objeto o entrega adicional (opcional)</span><input maxLength={240} placeholder="Ej.: medallas. Déjalo vacío si solo hay dinero." value={items[place - 1]} onChange={(e) => setItems((current) => current.map((value, i) => i === place - 1 ? e.target.value : value))} /></label>
         </div>
       })}
-      <p className="hint">El importe monetario se configura en Configuración → Premios por puesto → Detalles. El texto del premio no se convierte automáticamente en dinero. Los destinos se conservan como referencia del pago; el nombre mostrado es el registrado, no un titular de Yape verificado.</p>
+      <p className="hint">El importe se configura en Configuración → Premios por puesto → Premio en dinero (S/). Revisa los montos antes de confirmar. Los destinos se conservan como referencia del pago; el nombre mostrado es el registrado, no un titular de Yape verificado.</p>
       <label className="check"><input required type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />Confirmo que los puestos y desempates están resueltos y revisé los premios y destinos.</label>
       <div className="row-actions" style={{ marginTop: 16 }}><button className="btn btn--primary" disabled={busy || !accepted || podium.length !== 3 || podium.some((id) => !context.teams.some((row) => row.id === id))}>Confirmar premios</button></div>
     </form>
