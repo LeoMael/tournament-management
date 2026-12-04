@@ -67,6 +67,7 @@ export default function Layout() {
   const { user, role, signOut } = useAuth()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(null)
+  const [finished, setFinished] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const isMobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, () => false)
   const drawerOpen = isMobile && menuOpen
@@ -86,8 +87,18 @@ export default function Layout() {
   }, [drawerOpen, closeMenu])
 
   useEffect(() => {
-    supabase.from('tournament_settings').select('registration_open').eq('id', 1).maybeSingle()
-      .then(({ data }) => setOpen(data ? data.registration_open : null))
+    let active = true
+    const refresh = () => Promise.all([
+      supabase.from('tournament_settings').select('registration_open').eq('id', 1).maybeSingle(),
+      supabase.rpc('current_edition_lifecycle'),
+    ]).then(([settings, edition]) => {
+      if (!active) return
+      setOpen(settings.data ? settings.data.registration_open : null)
+      setFinished(!edition.error && Boolean(edition.data?.finished_at))
+    })
+    void refresh()
+    window.addEventListener('focus', refresh)
+    return () => { active = false; window.removeEventListener('focus', refresh) }
   }, [pathname])
 
   return (
@@ -134,8 +145,8 @@ export default function Layout() {
           <div className="crumbs"><span className="crumb-brand">RAGNAROK</span><span className="crumb-separator" aria-hidden="true">/</span><b>{TITLES[pathname] ?? ''}</b></div>
           <div className="topbar-right">
             {open !== null && (
-              <span className="live-chip" title={open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} aria-label={open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} style={open ? undefined : { color: 'var(--bad)', background: 'var(--bad-soft)' }}>
-                <i />{open ? 'INSCRIPCIONES ABIERTAS' : 'INSCRIPCIONES CERRADAS'}
+              <span className="live-chip" title={finished ? 'Torneo finalizado' : open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} aria-label={finished ? 'Torneo finalizado' : open ? 'Inscripciones abiertas' : 'Inscripciones cerradas'} style={finished ? { color: 'var(--accent)', background: 'var(--accent-soft)' } : open ? undefined : { color: 'var(--bad)', background: 'var(--bad-soft)' }}>
+                <i />{finished ? 'TORNEO FINALIZADO' : open ? 'INSCRIPCIONES ABIERTAS' : 'INSCRIPCIONES CERRADAS'}
               </span>
             )}
             <ThemeToggle />

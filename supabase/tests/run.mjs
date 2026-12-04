@@ -139,6 +139,8 @@ try {
   console.log('PASS ff_assignment_slot.sql')
   await db.exec(fs.readFileSync(root + 'tests/mlbb_third_place_prizes.sql', 'utf8'))
   console.log('PASS mlbb_third_place_prizes.sql')
+  await db.exec(fs.readFileSync(root + 'tests/finish_tournament_edition.sql', 'utf8'))
+  console.log('PASS finish_tournament_edition.sql')
 } finally {
   await db.close()
 }
