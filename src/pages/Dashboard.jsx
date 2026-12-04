@@ -20,8 +20,8 @@ export default function Dashboard() {
       ])
       let balance, balanceError = ''
       try {
-        if (settings.error || finance.error) throw new Error('No se pudo obtener la recaudación de esta edición.')
-        balance = await loadEditionBalance(supabase, settings.data?.edition_id, finance.data)
+        if (settings.error) throw new Error('No se pudo identificar la edición.')
+        balance = await loadEditionBalance(supabase, settings.data?.edition_id)
         const check = await supabase.from('tournament_settings').select('edition_id').eq('id', 1).single()
         if (check.error || check.data?.edition_id !== settings.data.edition_id) throw new Error('La edición cambió. Actualiza la página.')
       } catch (problem) { balance = null; balanceError = problem.message }
@@ -45,12 +45,12 @@ export default function Dashboard() {
     <>
       <PageHeader eyebrow="Operación" title="Resumen" subtitle="Estado actual de inscripciones, recaudación y cupos." />
       <div className="grid grid--4" style={{ marginBottom: '1rem' }}>
-        <div className="stat stat--ok"><small>Recaudación confirmada</small><strong>{money(balance ? balance.collected : finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].confirmed), 0) : sum(approved))}</strong><em>{balance ? 'Equipos + individuales + salas FF' : finance ? 'Equipos + individuales + Solo' : `${approved.length} equipos aprobados`}</em></div>
-        <div className="stat stat--warn"><small>Por verificar</small><strong>{money(balance ? balance.pending : finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].pending), 0) : sum(pending))}</strong><em>{balance ? 'Solicitudes pendientes de todas las modalidades' : finance ? 'Solicitudes pendientes de las tres modalidades' : `${pending.length} equipos pendientes`}</em></div>
+        <div className="stat stat--ok"><small>Recaudación confirmada</small><strong>{money(finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].confirmed), 0) : sum(approved))}</strong><em>{finance ? 'Equipos + individuales + Solo' : `${approved.length} equipos aprobados`}</em></div>
+        <div className="stat stat--warn"><small>Por verificar</small><strong>{money(finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].pending), 0) : sum(pending))}</strong><em>{finance ? 'Solicitudes pendientes de las tres modalidades' : `${pending.length} equipos pendientes`}</em></div>
         <div className="stat stat--accent"><small>Total inscripciones</small><strong>{regs.length}</strong><em>{regs.filter((r) => r.status === 'rejected').length} rechazadas</em></div>
       </div>
 
-      <section className="card edition-balance"><h2>Balance de la edición</h2>{balance ? <><div className="edition-balance__metrics"><div><span>Recaudado</span><strong>{money(balance.collected)}</strong></div><div><span>Premios pagados</span><strong>{money(balance.paid)}</strong></div><div><span>Saldo después de premios</span><strong style={{ color: balance.balance < 0 ? 'var(--bad)' : undefined }}>{money(balance.balance)}</strong></div></div><p className="hint">Recaudado menos premios efectivamente pagados. Sin descontar otros movimientos ni gastos.</p></> : <ErrorBox error={balanceError || 'Balance no disponible.'} />}</section>
+      <section className="card edition-balance"><h2>Balance del torneo · Free Fire escuadras</h2>{balance ? <><div className="edition-balance__metrics"><div><span>Recaudado en Free Fire</span><strong>{money(balance.collected)}</strong></div><div><span>Premios FF pagados</span><strong>{money(balance.paid)}</strong></div><div><span>Saldo después de premios</span><strong style={{ color: balance.balance < 0 ? 'var(--bad)' : undefined }}>{money(balance.balance)}</strong></div></div><p className="hint">Solo el torneo de Free Fire por escuadras. Sin MLBB ni salas Solo/Dúo. Sin descontar otros gastos.</p></> : <ErrorBox error={balanceError || 'Balance no disponible.'} />}</section>
       <div className="grid grid--2" style={{ marginBottom: '1rem' }}>
         {games.map((g) => {
           const mine = regs.filter((r) => r.game_key === g.key)
