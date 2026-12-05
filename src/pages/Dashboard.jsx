@@ -43,11 +43,11 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader eyebrow="Operación" title="Resumen" subtitle="Estado actual de inscripciones, recaudación y cupos." />
+      <PageHeader eyebrow="Operación" title="Resumen" subtitle="Recaudación registrada, inscripciones de equipos y balance de Free Fire escuadras." />
       <div className="grid grid--4" style={{ marginBottom: '1rem' }}>
-        <div className="stat stat--ok"><small>Recaudación confirmada</small><strong>{money(finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].confirmed), 0) : sum(approved))}</strong><em>{finance ? 'Equipos + individuales + Solo' : `${approved.length} equipos aprobados`}</em></div>
-        <div className="stat stat--warn"><small>Por verificar</small><strong>{money(finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].pending), 0) : sum(pending))}</strong><em>{finance ? 'Solicitudes pendientes de las tres modalidades' : `${pending.length} equipos pendientes`}</em></div>
-        <div className="stat stat--accent"><small>Total inscripciones</small><strong>{regs.length}</strong><em>{regs.filter((r) => r.status === 'rejected').length} rechazadas</em></div>
+        <div className="stat stat--ok"><small>Recaudación confirmada</small><strong>{money(finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].confirmed), 0) : sum(approved))}</strong><em>{finance ? 'Equipos FF/MLBB + individuales + Solo por kills' : `${approved.length} equipos FF/MLBB aprobados`}</em></div>
+        <div className="stat stat--warn"><small>Importe por verificar</small><strong>{money(finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].pending), 0) : sum(pending))}</strong><em>{finance ? 'Pendientes: equipos FF/MLBB, individuales y Solo por kills' : `${pending.length} equipos FF/MLBB pendientes`}</em></div>
+        <div className="stat stat--accent"><small>Inscripciones de equipos</small><strong>{regs.length}</strong><em>FF y MLBB · {regs.filter((r) => r.status === 'rejected').length} rechazadas</em></div>
       </div>
 
       <section className="card edition-balance"><h2>Balance del torneo · Free Fire escuadras</h2>{balance ? <><div className="edition-balance__metrics"><div><span>Recaudado en Free Fire</span><strong>{money(balance.collected)}</strong></div><div><span>Premios FF pagados</span><strong>{money(balance.paid)}</strong></div><div><span>Saldo después de premios</span><strong style={{ color: balance.balance < 0 ? 'var(--bad)' : undefined }}>{money(balance.balance)}</strong></div></div><p className="hint">Solo el torneo de Free Fire por escuadras. Sin MLBB ni salas Solo/Dúo. Sin descontar otros gastos.</p></> : <ErrorBox error={balanceError || 'Balance no disponible.'} />}</section>
@@ -72,8 +72,8 @@ export default function Dashboard() {
       </div>
 
       <div className="card">
-        <h2>Últimas inscripciones</h2>
-        {regs.length === 0 ? <p className="empty">Aún no hay inscripciones.</p> : (
+        <h2>Últimas inscripciones de equipos</h2>
+        {regs.length === 0 ? <p className="empty">Aún no hay inscripciones de equipos.</p> : (
           <div className="table-wrap">
             <table>
               <thead><tr><th>Equipo</th><th>Juego</th><th>Estado</th><th className="num">Monto</th><th>Fecha</th></tr></thead>
