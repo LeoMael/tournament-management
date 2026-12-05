@@ -149,6 +149,10 @@ try {
   console.log('PASS finish_safe_updates.sql')
   for (const file of files.slice(files.indexOf('migrations/047_archive_teams_without_ff_rooms.sql'))) {
     if (file === 'migrations/048_readable_tournament_urls.sql') await db.exec(`create temporary table url_editions_before as select id,slug from tournament_editions`)
+    if (file === 'migrations/050_automatic_game_prize_pool.sql') await db.exec(`create temporary table automatic_pool_before as select jsonb_build_object(
+      'prizes',(select jsonb_agg(to_jsonb(p) order by id) from prizes p),
+      'pools',(select jsonb_agg(to_jsonb(p) order by game_key) from game_prize_pools p),
+      'payments',(select jsonb_agg(to_jsonb(p) order by id) from team_prize_payments p)) as snapshot`)
     await db.exec(fs.readFileSync(root + file, 'utf8'))
     console.log('OK', file)
   }
@@ -158,6 +162,8 @@ try {
   console.log('PASS readable_tournament_urls.sql')
   await db.exec(fs.readFileSync(root + 'tests/start_ff_room_directly.sql', 'utf8'))
   console.log('PASS start_ff_room_directly.sql')
+  await db.exec(fs.readFileSync(root + 'tests/automatic_game_prize_pool.sql', 'utf8'))
+  console.log('PASS automatic_game_prize_pool.sql')
   for (const file of ['team_prize_payments.sql', 'finish_tournament_edition.sql', 'tournament_permissions.sql']) {
     await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
     console.log('PASS post-047', file)

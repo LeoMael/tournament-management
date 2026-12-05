@@ -243,7 +243,7 @@ export default function Settings() {
           <div className="card"><h2>Bolsa y premios</h2><p>La migración 006 debe estar registrada para editar la bolsa total y los premios. Consulta el historial de versiones.</p></div>
         ) : data.prizesError || data.poolsError ? (
           <div className="card"><h2>Bolsa y premios</h2><p>No se pudieron cargar los datos de premios. Verifica la migración 006 y actualiza la versión; no se guardaron cambios de premios.</p></div>
-        ) : <PrizeSettings key={`prizes-${version}`} games={data.games} prizes={data.prizes} pools={data.pools} />}
+        ) : <PrizeSettings key={`prizes-${version}-${migration.rows.some((row) => row.version === '050')}`} games={data.games} prizes={data.prizes} pools={data.pools} editionId={data.settings.edition_id} automaticPool={migration.rows.some((row) => row.version === '050')} />}
         {data.prizes?.some((p) => p.game_key === null) && <details className="card"><summary>Premios anteriores · {data.prizes.filter((p) => p.game_key === null).length} sin asignar</summary><p>Estos valores se conservan sin asignar. Ingresa manualmente los premios correspondientes en cada juego.</p>{data.prizes.filter((p) => p.game_key === null).map((p) => <p key={p.id}>Puesto {p.place} · {p.label} · {money(p.amount)}{p.description ? ` · ${p.description}` : ''}</p>)}</details>}
       </div>
     </>

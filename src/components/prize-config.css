@@ -1,5 +1,10 @@
 .prize-config > .seg { margin: 12px 0 18px; }
 .prize-config__game { min-width: 0; }
+.prize-config__automatic-pool { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.prize-config__automatic-pool > div { display: grid; gap: 4px; margin-right: auto; }
+.prize-config__automatic-pool > div > span { color: var(--muted); font-size: 13px; }
+.prize-config__automatic-pool output { font-weight: 800; font-size: 24px; }
+.prize-config__automatic-pool .hint { flex-basis: 100%; margin: 0; }
 .prize-config__pool { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
 .prize-config__pool .field { width: min(220px, 100%); margin: 0; }
 .prize-config__pool .hint { flex-basis: 100%; margin: 0; }

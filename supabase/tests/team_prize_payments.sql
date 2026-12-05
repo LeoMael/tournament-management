@@ -67,6 +67,11 @@ begin
     update prizes set amount=999 where game_key=game and place=1;
     if (select amount from team_prize_payments where id=p.id)<>100.10 then raise exception 'TEST: configuración cambia premio congelado'; end if;
     perform record_team_prize_payment(e,p.id,'deliver','',p.amount,p.prize_yape_phone);
+    if exists(select 1 from schema_migrations where version='050') then
+      select jsonb_agg(to_jsonb(x) order by id) into previous from team_prize_payments x;
+      perform save_game_prizes(e,game,'[{"place":1,"amount":140,"label":"CAMPEÓN","additional":"","description":"","is_announced":true},{"place":2,"amount":80,"label":"SUBCAMPEÓN","additional":"","description":"","is_announced":true},{"place":3,"amount":40,"label":"TERCER LUGAR","additional":"","description":"","is_announced":true}]',true);
+      if previous is distinct from (select jsonb_agg(to_jsonb(x) order by id) from team_prize_payments x) then raise exception 'TEST: bolsa automática altera pagos o liquidaciones confirmadas'; end if;
+    end if;
     if registrations_before is distinct from (select jsonb_agg(to_jsonb(r) order by id) from registrations r)
       or matches_before is distinct from (select jsonb_agg(to_jsonb(r) order by id) from matches r)
       or stage_before is distinct from (select jsonb_agg(to_jsonb(r) order by id) from stages r) then raise exception 'TEST: pagos modifican equipos o resultados'; end if;

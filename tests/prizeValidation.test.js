@@ -1,10 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { prizeAdditionalReward, prizeRewardText, validPoolAmount, validPrizeReward } from '../src/lib/prizeValidation.js'
+import { prizeAdditionalReward, prizePoolTotal, prizeRewardText, validPoolAmount, validPrizeReward } from '../src/lib/prizeValidation.js'
 
-test('una bolsa independiente acepta solo montos válidos', () => {
+test('los importes aceptan solo montos válidos', () => {
   for (const value of [null, undefined, '', '-1', '1000001', 'abc', 'Infinity']) assert.equal(validPoolAmount(value), false)
   for (const value of ['0', '100.50', '1000000']) assert.equal(validPoolAmount(value), true)
+})
+
+test('la bolsa suma los premios en céntimos sin deducir dinero de texto u objetos', () => {
+  const rows = [{ amount: '140', additional: 'Trofeo' }, { amount: 80 }, { amount: 40 }]
+  assert.equal(prizePoolTotal(rows), 260)
+  assert.equal(prizePoolTotal([{ amount: 0.1 }, { amount: 0.2 }]), 0.3)
+  assert.equal(prizePoolTotal([{ amount: 0, additional: 'Vale de S/ 100' }]), 0)
+  assert.equal(rows[0].amount, '140')
+  for (const rows of [[{ amount: '' }], [{ amount: -1 }], [{ amount: 1.234 }], [{ amount: 1000000 }, { amount: 1 }]]) assert.equal(prizePoolTotal(rows), null)
 })
 test('un premio anunciado requiere texto y admite premios no monetarios', () => {
   assert.equal(validPrizeReward('', false), true)
