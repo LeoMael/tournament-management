@@ -31,7 +31,7 @@ export function RoomForm({ room, onSave, onClose, busy }) {
   </Modal>
 }
 
-export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '', whatsappTarget }) {
+export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '', whatsappTarget, directStart = false }) {
   const { role } = useAuth(), admin = role === 'admin'
   const toast = useToast()
   const [data, setData] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState(false)
@@ -129,7 +129,9 @@ export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '
     setBusy(true)
     try {
       let saved
-      if (action === 'delete') {
+      if (action === 'start_direct') {
+        saved = await rpc('start_ff_room_directly', { p_edition_id: data.settings.edition_id, p_kind: 'solo_kills', p_room_id: extra.room_id })
+      } else if (action === 'delete') {
         saved = await rpc('delete_solo_room', { p_edition_id: data.settings.edition_id, p_room_id: extra.room_id, p_confirmation: extra.confirmation })
       } else if (action === 'announce') {
         saved = await rpc('set_solo_room_announcement', { p_edition_id: data.settings.edition_id, p_room_id: extra.room_id, p_is_announced: extra.is_announced })
@@ -139,6 +141,7 @@ export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '
         saved = await rpc('manage_solo', { p_action: action, p_data: { edition_id: data.settings.edition_id, room_id: room?.id, ...extra } })
       }
       if (action === 'create') { setSelected(saved.id); setView('registrations'); setRoomFilter('all') }
+      if (action === 'start_direct') { setSelected(saved.id); setView('results'); setRoomFilter('all') }
       if (action === 'delete' && room?.id === extra.room_id) { setSelected(''); setQuery(''); setView('registrations') }
       if (action === 'delete') setResultDrafts((drafts) => { const next = { ...drafts }; delete next[extra.room_id]; return next })
       const message = action === 'pause'
@@ -313,9 +316,10 @@ export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '
             <div className="tm-actions">
               {admin && room.status === 'draft' && <><button className="btn" disabled={busy} onClick={() => setEditing(room)}>Editar sala</button><button type="button" className="btn" disabled={busy} onClick={() => act('announce', { room_id: room.id, is_announced: !room.is_announced })}>{room.is_announced ? 'Ocultar anuncio' : 'Anunciar sala'}</button><button className="btn btn--primary" disabled={busy} onClick={() => setDialog({ action: 'open', title: 'Abrir inscripciones', text: 'El precio, el cupo y los premios quedarán fijados para esta sala.' })}>Abrir inscripciones</button></>}
               {admin && room.status === 'open' && <button type="button" className={`btn ${room.is_paused ? 'btn--primary' : ''}`} disabled={busy} onClick={() => setDialog({ action: 'pause', title: room.is_paused ? 'Abrir inscripciones' : 'Pausar inscripciones', text: room.is_paused ? 'La sala volverá a aceptar jugadores si su plazo y las inscripciones generales lo permiten.' : 'La sala dejará de aceptar nuevos jugadores. Se conservan los inscritos, sus slots, las tarifas y los premios.', extra: { room_id: room.id, is_paused: !room.is_paused } })}>{room.is_paused ? 'Abrir inscripciones' : 'Pausar inscripciones'}</button>}
-              {room.status === 'open' && !room.is_paused && <button className="btn" disabled={busy} onClick={() => act('close')}>Cerrar inscripciones</button>}
+              {room.status === 'open' && !room.is_paused && !directStart && <button className="btn" disabled={busy} onClick={() => act('close')}>Cerrar inscripciones</button>}
               {admin && ['open', 'closed'].includes(room.status) && <button type="button" className="btn" disabled={busy} onClick={() => setScheduleRoomId(room.id)}>Editar sala</button>}
-              {room.status === 'closed' && <button className="btn btn--primary" disabled={busy} onClick={() => setDialog({ action: 'start', title: 'Iniciar partida' })}>Iniciar partida</button>}
+              {directStart && ['open', 'closed'].includes(room.status) && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => setDialog({ action: 'start_direct', title: 'Iniciar partida', text: 'Se cerrarán las inscripciones y podrás cargar resultados. Revisa antes todas las solicitudes y los slots. Si falta alguna revisión, la sala conservará su estado actual.', extra: { room_id: room.id } })}>Iniciar partida</button>}
+              {!directStart && room.status === 'closed' && <button className="btn btn--primary" disabled={busy} onClick={() => setDialog({ action: 'start', title: 'Iniciar partida' })}>Iniciar partida</button>}
               {room.status === 'playing' && <button className="btn btn--primary" disabled={busy} onClick={() => { if (resultsDirty) { setView('results'); toast.error('Guarda todos los resultados antes de finalizar.'); return } setDialog({ action: 'finish', title: 'Finalizar y fijar ganancias', text: 'Los resultados quedarán bloqueados y se generarán las ganancias pendientes.' }) }}>Finalizar partida</button>}
               {!['finished', 'cancelled'].includes(room.status) && <button className="btn btn--ghost tm-cancel" disabled={busy} onClick={() => setDialog({ action: 'cancel', title: 'Cancelar sala', reason: true, text: 'Se devolverán las inscripciones aprobadas. Esta sala ya no podrá jugarse.' })}>Cancelar sala</button>}
             </div>

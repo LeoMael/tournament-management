@@ -156,6 +156,8 @@ try {
   console.log('PASS archive_teams_independent_rooms.sql')
   await db.exec(fs.readFileSync(root + 'tests/readable_tournament_urls.sql', 'utf8'))
   console.log('PASS readable_tournament_urls.sql')
+  await db.exec(fs.readFileSync(root + 'tests/start_ff_room_directly.sql', 'utf8'))
+  console.log('PASS start_ff_room_directly.sql')
   for (const file of ['team_prize_payments.sql', 'finish_tournament_edition.sql', 'tournament_permissions.sql']) {
     await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
     console.log('PASS post-047', file)

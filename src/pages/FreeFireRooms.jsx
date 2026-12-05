@@ -20,6 +20,7 @@ export default function FreeFireRooms() {
   const [visitedKinds, setVisitedKinds] = useState([])
   const [refreshKey, setRefreshKey] = useState(0)
   const [settings, setSettings] = useState(null)
+  const [directStart, setDirectStart] = useState(false)
   const [error, setError] = useState('')
   const [choosing, setChoosing] = useState(false)
   const [creationKind, setCreationKind] = useState('solo_kills')
@@ -33,8 +34,12 @@ export default function FreeFireRooms() {
   }
   useEffect(() => {
     let active = true
-    supabase.from('tournament_settings').select('*').eq('id', 1).single().then((result) => {
+    Promise.all([
+      supabase.from('tournament_settings').select('*').eq('id', 1).single(),
+      supabase.rpc('ff_room_direct_start_available'),
+    ]).then(([result, migration]) => {
       if (!active) return
+      setDirectStart(!migration.error && migration.data === true)
       if (result.error) setError(result.error.message)
       else { setSettings(ffRoomSettings(result.data)); setError('') }
     })
@@ -70,8 +75,8 @@ export default function FreeFireRooms() {
       <div className="tm-tabs ff-mode-tabs" role="group" aria-label="Filtrar salas por modalidad">{Object.entries(FF_ROOM_KINDS).map(([key, value]) => <button type="button" className={`tm-tab ${kind === key ? 'tm-tab--active' : ''}`} aria-pressed={kind === key} disabled={busy} key={key} onClick={() => selectKind(key)}>{value.label}</button>)}</div>
     </div>
     <WhatsAppTargetPicker disabled={busy} />
-    <div hidden={kind !== 'solo_kills'}><Solo embedded whatsappTarget={whatsappTarget} refreshKey={refreshKey} focusRoomId={focus?.kind === 'solo_kills' ? focus.id : ''} /></div>
-    {settings && visitedKinds.map((mode) => <div key={`${settings.edition_id}-${mode}`} hidden={kind !== mode}><FfRoomWorkspace whatsappTarget={whatsappTarget} active={kind === mode} kind={mode} settings={settings} refreshKey={refreshKey} focusRoomId={focus?.kind === mode ? focus.id : ''} onCreate={chooseNew} /></div>)}
+    <div hidden={kind !== 'solo_kills'}><Solo embedded directStart={directStart} whatsappTarget={whatsappTarget} refreshKey={refreshKey} focusRoomId={focus?.kind === 'solo_kills' ? focus.id : ''} /></div>
+    {settings && visitedKinds.map((mode) => <div key={`${settings.edition_id}-${mode}`} hidden={kind !== mode}><FfRoomWorkspace directStart={directStart} whatsappTarget={whatsappTarget} active={kind === mode} kind={mode} settings={settings} refreshKey={refreshKey} focusRoomId={focus?.kind === mode ? focus.id : ''} onCreate={chooseNew} /></div>)}
     {choosing && <Modal title="Nueva sala Free Fire" onClose={() => setChoosing(false)}><form onSubmit={(e) => { e.preventDefault(); setChoosing(false); setFormKind(creationKind) }}>
       <label className="field">Modalidad<select value={creationKind} onChange={(e) => setCreationKind(e.target.value)}>{Object.entries(FF_ROOM_KINDS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}</select></label>
       <button className="btn btn--primary">Continuar</button>

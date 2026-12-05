@@ -14,6 +14,7 @@ import TeamListVisibility from '../components/TeamListVisibility'
 import TeamRoster from '../components/TeamRoster'
 import TeamAssignmentButton from '../components/TeamAssignmentButton'
 import { useTeamAssignments } from '../lib/useTeamAssignments'
+import { useRegistrations } from '../lib/useRegistrations'
 import { prepareTeamLogoZip, saveLogoDownload, teamLogoFilename } from '../lib/teamLogoExports'
 import '../components/Registrations.css'
 
@@ -243,20 +244,12 @@ export default function Registrations() {
   const [downloadingLogos, setDownloadingLogos] = useState(false)
   const [logoReport, setLogoReport] = useState('')
   const toast = useToast()
-  const [rows, setRows] = useState(null)
-  const assignments = useTeamAssignments(rows?.[0]?.edition_id)
-  const [error, setError] = useState(null)
   const [selected, setSelected] = useState(null)
   const [filters, setFilters] = useState({ game: '', status: '', q: '' })
   const [busyId, setBusyId] = useState(null)
   const [whatsappTarget, changeWhatsAppTarget] = useWhatsAppTarget()
-
-  const load = useCallback(async () => {
-    const { data, error: err } = await supabase.from('registrations').select('*').order('created_at', { ascending: false })
-    if (err) setError(err.message)
-    else { setRows(data); setError(null) }
-  }, [])
-  useEffect(() => { load() }, [load])
+  const { rows, error, refresh: load } = useRegistrations(Boolean(selected) || busyId !== null)
+  const assignments = useTeamAssignments(rows?.[0]?.edition_id)
 
   const review = useReview(load)
 
@@ -317,13 +310,14 @@ export default function Registrations() {
     finally { setDownloadingLogos(false) }
   }
 
-  if (error) return <ErrorBox error={error} />
+  if (error && !rows) return <><ErrorBox error={error} /><button type="button" className="btn" onClick={load}>Reintentar</button></>
   if (!rows) return <Spinner />
   return (
     <section className="registrations-page" aria-label="Equipos inscritos">
       <PageHeader eyebrow="Inscripciones" title="Equipos inscritos" subtitle={`${visible.length} de ${rows.length} equipos`}
         actions={<div className="row-actions"><button className="btn" type="button" disabled={!visible.length || downloadingLogos} onClick={exportLogos} title="Descargar los logos de los equipos visibles, separados por juego">{downloadingLogos ? 'Preparando ZIP…' : 'Descargar logos ZIP'}</button><button className="btn" onClick={exportCsv} type="button" disabled={!visible.length}>Exportar CSV</button></div>} />
       {logoReport && <p className="hint" role="status">{logoReport}</p>}
+      {error && <div><ErrorBox error={`No se pudo actualizar la lista: ${error}. Se conservan los últimos datos cargados.`} /><button type="button" className="btn btn--sm" onClick={load}>Reintentar</button></div>}
       {assignments.error && <div><ErrorBox error={assignments.error} /><button type="button" className="btn btn--sm" onClick={assignments.refresh}>Reintentar asignaciones</button></div>}
       <TeamListVisibility />
       <div className="filter-bar">
@@ -373,7 +367,7 @@ export default function Registrations() {
                   <td className="registration-actions">
                     <div className="row-actions row-actions--end">
                       <button className="btn btn--sm" onClick={() => setSelected({ reg: r })} type="button">Ver</button>
-                      <span className="row-actions registration-confirmation"><TeamConfirmationButton reg={r} busy={busyId === r.id} whatsappTarget={whatsappTarget} label="Confirmar" /></span>
+                      <span className="row-actions registration-confirmation"><TeamConfirmationButton reg={r} busy={busyId === r.id} whatsappTarget={whatsappTarget} label="Confirmar" refreshCounter={false} /></span>
                       <TeamAssignmentButton registration={r} assignments={assignments} whatsappTarget={whatsappTarget} busy={busyId === r.id} />
                       {r.status !== 'approved' && <button className="btn btn--sm btn--ok" disabled={busyId === r.id} onClick={() => quickApprove(r)} type="button">Aprobar</button>}
                     </div>

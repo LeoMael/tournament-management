@@ -36,7 +36,7 @@ function badge(room) {
   return <span className={`tm-status tm-status--${status}`}>{SOLO_STATUS[status]}</span>
 }
 
-export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomId, onCreate, active = true, whatsappTarget }) {
+export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomId, onCreate, active = true, whatsappTarget, directStart = false }) {
   const [preferredTarget] = useWhatsAppTarget()
   const { isAdmin } = useAuth()
   const toast = useToast()
@@ -101,7 +101,9 @@ export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomI
     } catch (problem) { return problem.message }
     finally { setBusy(false) }
   }
-  const roomAction = (action, extra = {}) => rpc('manage_ff_room', { p_action: action, p_data: { edition_id: settings.edition_id, room_kind: kind, room_id: room?.id, ...extra } })
+  const roomAction = (action, extra = {}) => action === 'start_direct'
+    ? rpc('start_ff_room_directly', { p_edition_id: settings.edition_id, p_kind: kind, p_room_id: extra.room_id })
+    : rpc('manage_ff_room', { p_action: action, p_data: { edition_id: settings.edition_id, room_kind: kind, room_id: room?.id, ...extra } })
   const openDialog = (action, title, text, needsName = false, extra = {}, target = room) => { setConfirmation(''); setDialogError(''); setDialog({ action, title, text, needsName, extra, roomId: target.id, roomName: target.name }) }
   const review = async (person, status, reason) => run(() => rpc('review_ff_room_registration', { p_edition_id: settings.edition_id, p_kind: kind, p_room_id: person.room_id, p_registration_id: person.id, p_status: status, p_reason: reason }))
   const removePerson = async (person, name) => {
@@ -173,9 +175,10 @@ export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomI
               <button type="button" className="btn btn--primary" disabled={busy} onClick={() => openDialog('open', 'Abrir inscripciones', 'El cupo, la entrada y los premios quedarán fijados para esta sala.')}>Abrir inscripciones</button>
             </>}
             {isAdmin && room.status === 'open' && <button type="button" className="btn" disabled={busy} onClick={() => openDialog('pause', room.is_paused ? 'Abrir inscripciones' : 'Pausar inscripciones', 'Se conservarán los participantes y sus slots.', false, { is_paused: !room.is_paused })}>{room.is_paused ? 'Abrir inscripciones' : 'Pausar inscripciones'}</button>}
-            {room.status === 'open' && !room.is_paused && <button type="button" className="btn" disabled={busy} onClick={() => openDialog('close', 'Cerrar inscripciones', 'La sala dejará de recibir inscripciones. Podrás revisar las solicitudes pendientes.')}>Cerrar inscripciones</button>}
+            {room.status === 'open' && !room.is_paused && !directStart && <button type="button" className="btn" disabled={busy} onClick={() => openDialog('close', 'Cerrar inscripciones', 'La sala dejará de recibir inscripciones. Podrás revisar las solicitudes pendientes.')}>Cerrar inscripciones</button>}
             {isAdmin && ['open', 'closed'].includes(room.status) && <button type="button" className="btn" disabled={busy} onClick={() => setDetails(true)}>Editar sala</button>}
-            {room.status === 'closed' && <button className="btn btn--primary" disabled={busy} onClick={() => openDialog('start', 'Iniciar partida', 'Comprueba que todos los participantes estén revisados y ubicados en sus slots.')}>Iniciar partida</button>}
+            {directStart && ['open', 'closed'].includes(room.status) && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => openDialog('start_direct', 'Iniciar partida', 'Se cerrarán las inscripciones y podrás cargar resultados. Revisa antes todas las solicitudes y los slots. Si falta alguna revisión, la sala conservará su estado actual.')}>Iniciar partida</button>}
+            {!directStart && room.status === 'closed' && <button className="btn btn--primary" disabled={busy} onClick={() => openDialog('start', 'Iniciar partida', 'Comprueba que todos los participantes estén revisados y ubicados en sus slots.')}>Iniciar partida</button>}
             {isAdmin && room.status === 'playing' && <button className="btn btn--primary" disabled={busy || resultsDirty} onClick={() => openDialog('finish', 'Finalizar partida', 'Los resultados quedarán fijados y se generarán los pagos. Guarda antes todos los resultados.')}>Finalizar partida</button>}
             {isAdmin && people.length > 0 && ['open', 'closed', 'playing'].includes(room.status) && <button className="btn btn--ghost tm-cancel" disabled={busy} onClick={() => openDialog('cancel', 'Cancelar sala', 'Se conservarán las inscripciones y se generarán devoluciones para las aprobadas. Esta acción no transfiere dinero.', true)}>Cancelar sala</button>}
             {isAdmin && !people.length && ['draft', 'open', 'closed', 'cancelled'].includes(room.status) && <>
@@ -222,7 +225,10 @@ export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomI
       event.preventDefault()
       const problem = await run(() => roomAction(dialog.action, { ...dialog.extra, room_id: dialog.roomId, confirmation }))
       if (problem) setDialogError(problem)
-      else setDialog(null)
+      else {
+        if (dialog.action === 'start_direct') { setSelected(dialog.roomId); setFilter('all'); setView('results') }
+        setDialog(null)
+      }
     }}>
       <p>{dialog.text}</p>
       {dialog.needsName && <label className="field">Escribe el nombre exacto · {dialog.roomName}<input required value={confirmation} disabled={busy} onChange={(e) => setConfirmation(e.target.value)} /></label>}
