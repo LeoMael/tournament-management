@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext'
 import { ErrorBox, PageHeader, Spinner } from '../components/ui'
 import { GAME_LABEL } from '../lib/format'
 import { publicUrl, removeFile, uploadFile } from '../lib/storage'
+import ScoringStageChecks from '../components/ScoringStageChecks'
 
 const uid = () => crypto.randomUUID()
 
@@ -198,14 +199,14 @@ function ScoringEditor({ game, onSaved }) {
     const { error } = await supabase.from('games').update({ scoring_table: clean, updated_at: new Date().toISOString() }).eq('key', game.key)
     setBusy(false)
     if (error) return toast.error(error.message)
-    toast.success('Tabla de puntos guardada.')
+    toast.success('Tabla informativa de las bases guardada. Las fases conservan sus reglas.')
     onSaved()
   }
 
   return (
     <div className="card">
-      <h2>Tabla de puntuación</h2>
-      <p className="card-sub">Se muestra dentro de la sección de puntuación del reglamento. Déjala vacía si no aplica.</p>
+      <h2>Tabla informativa de las bases</h2>
+      <p className="card-sub">Este texto se muestra en las bases de la web. No calcula resultados ni cambia las fases creadas. Los puntos de cada fase se configuran en Grupos y llaves. Déjala vacía si no aplica.</p>
       <div className="stack" style={{ gap: 10 }}>
         {rows.map((r) => (
           <div className="form-row" style={{ marginBottom: 0 }} key={r.key}>
@@ -217,8 +218,9 @@ function ScoringEditor({ game, onSaved }) {
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
         <button type="button" className="btn" onClick={() => setRows((rs) => [...rs, { key: uid(), pos: '', pts: '' }])}>Agregar fila</button>
-        <button type="button" className="btn btn--primary" disabled={busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar tabla'}</button>
+        <button type="button" className="btn btn--primary" disabled={busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar tabla de las bases'}</button>
       </div>
+      {game.key === 'ff' && <ScoringStageChecks table={rows} />}
     </div>
   )
 }
@@ -278,7 +280,7 @@ function StepsEditor({ initial, onSaved }) {
 }
 
 /* --------------------------------- Página --------------------------------- */
-const SECTIONS = [['doc', 'Documento y textos'], ['rules', 'Reglamento'], ['scoring', 'Tabla de puntos'], ['steps', 'Cómo participar']]
+const SECTIONS = [['doc', 'Documento y textos'], ['rules', 'Reglamento'], ['scoring', 'Tabla de las bases'], ['steps', 'Cómo participar']]
 
 export default function Content() {
   const [section, setSection] = useState('doc')

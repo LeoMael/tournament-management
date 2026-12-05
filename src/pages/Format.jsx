@@ -25,6 +25,8 @@ import ContinueBrModal from '../components/ContinueBrModal'
 import ChampionModal from '../components/ChampionModal'
 import { battleRoyaleTotals } from '../lib/standings'
 import { useRoundBo } from '../lib/useRoundBo'
+import { useScoringReference } from '../lib/useScoringReference'
+import ScoringComparison from '../components/ScoringComparison'
 import {
   DEFAULT_PLACEMENT_POINTS, draftBracket, groupStandings, hasPlayableSemis, isBye, isDead, isPassThrough, isThirdPlace, loserOf, maxQualify, settleBracket, numberMatches, pendingLabel, passThroughLabel,
   brPoints, distributeBySizes, equalSizes, resolveSlots, previewStage, qualifyText, roomsNeeded, roundName, totalRounds,
@@ -38,7 +40,7 @@ const STAGE_TYPES = {
 const TYPES_BY_GAME = { mlbb: ['groups', 'single_elim'], ff: ['battle_royale', 'groups'] }
 
 /* ------------------------------ Crear fase ------------------------------ */
-function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
+function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scoringReference }) {
   const toast = useToast()
   const types = TYPES_BY_GAME[gameKey]
   const [form, setForm] = useState({
@@ -165,11 +167,13 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated }) {
             </div>
             <div className="nf-col">
               <section className="nf-section">
-                <h3>2 · Puntos</h3>
+                <h3>2 · Puntos para esta fase</h3>
+                <p className="hint">Calculan los resultados de la fase nueva. No cambian la tabla de las bases ni otras fases.</p>
                 <PointsEditor placement={form.placement} kill={form.kill_points}
                   onPlacement={(i, v) => set('placement', form.placement.map((x, k) => (k === i ? v : x)))}
                   onKill={(v) => set('kill_points', v)}
                   onReset={() => setForm((f) => ({ ...f, placement: DEFAULT_PLACEMENT_POINTS.map(String), kill_points: '1' }))} />
+                {gameKey === 'ff' && <ScoringComparison {...scoringReference} config={{ placement_points: form.placement, kill_points: form.kill_points }} />}
               </section>
             </div>
             <div className="nf-col">
@@ -233,7 +237,7 @@ function ScheduleModal({ match, title, onClose, onSaved }) {
 }
 
 /* ------------------------------ Vista de fase ------------------------------ */
-function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onContinued }) {
+function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onContinued, scoringReference }) {
   const toast = useToast()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
@@ -852,7 +856,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
           )}
           {stage.type === 'battle_royale' && (
             <>
-              <button className="btn" onClick={() => setEditingPoints(true)} type="button">Puntos</button>
+              <button className="btn" onClick={() => setEditingPoints(true)} type="button">Puntos de esta fase</button>
               <button className="btn" onClick={() => setEditingRooms(true)} type="button">Salas ({Number(stage.config?.rooms) || 1})</button>
               {stage.game_key === 'ff' && <button className="btn btn--ok" type="button" onClick={() => setShowFfAccess(true)}>Accesos de sala</button>}
               <button className="btn btn--gold" onClick={() => setChoosingChampion(true)} type="button">{stage.config?.champion ? 'Editar podio oficial' : 'Confirmar podio (Top 3)'}</button>
@@ -869,6 +873,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
           <button className="btn btn--bad" onClick={remove} type="button">Eliminar fase</button>
         </div>
       </div>
+      {stage.game_key === 'ff' && stage.type === 'battle_royale' && <ScoringComparison {...scoringReference} config={stage.config} />}
       {stage.type === 'battle_royale' && stage.config?.champion && (
         <div className="podio-banner">
           <div className="podio-banner-head">
@@ -936,7 +941,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
       <AssignmentScheduleLinks key={stage.id} stage={stage} matches={matches} teamName={teamName} />
       {body}
       {editingPoints && (
-        <PointsModal stage={stage} hasResults={results.length > 0} busy={busyMatch === 'points'} onClose={() => setEditingPoints(false)} onSave={savePoints} />
+        <PointsModal stage={stage} scoringReference={scoringReference} hasResults={results.length > 0} busy={busyMatch === 'points'} onClose={() => setEditingPoints(false)} onSave={savePoints} />
       )}
       {editingRooms && (
         <RoomsModal teams={allTeams} rooms={Number(stage.config?.rooms) || 1} roomOf={stage.config?.room_of} hasResults={results.length > 0} slotOf={stage.config?.slot_of}
@@ -978,6 +983,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
 
 /* --------------------------------- Página --------------------------------- */
 export default function Format() {
+  const scoringReference = useScoringReference()
   const [game, setGame] = useState('mlbb')
   const [stages, setStages] = useState(null)
   const [teams, setTeams] = useState(null)
@@ -1023,13 +1029,13 @@ export default function Format() {
         </div>
       )}
       {active ? (
-        <StageView key={active.id} stage={active} teamsById={teamsById} nextPosition={gameStages.length} onChanged={load}
+        <StageView key={active.id} stage={active} scoringReference={scoringReference} teamsById={teamsById} nextPosition={gameStages.length} onChanged={load}
           onContinued={(id) => { setActiveId(id); load() }} onDeleted={() => { setActiveId(null); load() }} />
       ) : (
         <p className="empty">Aún no hay fases para {GAME_LABEL[game]}. Crea la primera con “Nueva fase”.</p>
       )}
       {creating && (
-        <NewStageModal gameKey={game} teams={approved} nextPosition={gameStages.length} onClose={() => setCreating(false)} onCreated={(id) => { setActiveId(id); load() }} />
+        <NewStageModal gameKey={game} scoringReference={scoringReference} teams={approved} nextPosition={gameStages.length} onClose={() => setCreating(false)} onCreated={(id) => { setActiveId(id); load() }} />
       )}
     </>
   )

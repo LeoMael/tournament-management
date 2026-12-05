@@ -66,11 +66,11 @@ function GeneralCard({ initial, onSaved }) {
       <h2>Inscripciones y pago</h2>
       <label className="check" style={{ marginBottom: '.9rem' }}>
         <input type="checkbox" checked={form.registration_open} onChange={(e) => set('registration_open', e.target.checked)} />
-        Inscripciones abiertas (interruptor general)
+        Permitir inscripciones de equipos y salas FF (interruptor general)
       </label>
       {initial.solo_enabled !== undefined && <label className="check" style={{ marginBottom: '.9rem' }}>
         <input type="checkbox" checked={form.solo_enabled} onChange={(e) => set('solo_enabled', e.target.checked)} />
-        Habilitar Free Fire Solo por kills (independiente de escuadras)
+        Habilitar Solo por kills y Booyah (solo esta modalidad)
       </label>}
       <div className="form-row">
         <label className="field"><span>Cierre del torneo por equipos (hora local)</span>

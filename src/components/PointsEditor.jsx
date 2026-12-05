@@ -28,7 +28,7 @@ export default function PointsEditor({ placement, kill, onPlacement, onKill, onR
         </label>
         {example !== null && <span className="hint">Ejemplo: 1.º con {exampleKills} kills = <b>{example} pts</b></span>}
         <button type="button" className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto' }}
-          onClick={onReset} disabled={placement.every((v, i) => Number(v) === DEFAULT_PLACEMENT_POINTS[i]) && Number(kill) === 1}>Restablecer reglamento</button>
+          onClick={onReset} disabled={placement.every((v, i) => Number(v) === DEFAULT_PLACEMENT_POINTS[i]) && Number(kill) === 1}>Usar puntos predeterminados</button>
       </div>
     </div>
   )

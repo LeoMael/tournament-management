@@ -282,7 +282,7 @@ export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '
       extra: { room_id: targetRoom.id } })
   }
   return <div className="tournament-admin solo-admin">
-    {!embedded && <PageHeader eyebrow="Competición / Free Fire" title="Solo por kills" actions={<><button className="btn" disabled={busy} onClick={load}>Actualizar</button>{admin && <button className="btn btn--primary" disabled={busy} onClick={() => setEditing({})}>+ Nueva sala</button>}</>} />}
+    {!embedded && <PageHeader eyebrow="Competición / Free Fire" title="Solo por kills y Booyah" actions={<><button className="btn" disabled={busy} onClick={load}>Actualizar</button>{admin && <button className="btn btn--primary" disabled={busy} onClick={() => setEditing({})}>+ Nueva sala</button>}</>} />}
     <ErrorBox error={error} />
     {data.registrations.some((p) => !Object.hasOwn(p, 'slot')) && <p className="tm-notice">Para asignar slots al aprobar jugadores, aplica la migración 013 en Supabase.</p>}
     {!data.settings.solo_enabled && <div className="tm-notice"><span className="tm-notice-dot" /><div><strong>Inscripciones Solo desactivadas</strong><p>Los resultados y pagos siguen disponibles. Activa la modalidad desde Configuración cuando quieras recibir jugadores.</p></div></div>}
