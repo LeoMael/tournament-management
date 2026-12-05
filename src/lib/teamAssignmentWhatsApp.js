@@ -13,6 +13,6 @@ export function teamAssignmentLink(context) {
   lines.push('', context.game_key === 'ff'
     ? 'El ID y la contraseña de la sala se enviarán por este chat antes del inicio.'
     : 'El acceso y las indicaciones se enviarán por este chat antes del inicio.')
-  if (context.game_key === 'ff') lines.push('', 'Consulta grupos, slots y equipos (selecciona Free Fire):', 'https://ragnarokseries.games/llaves')
+  if (context.game_key === 'ff') lines.push('', 'Consulta grupos, slots y equipos (selecciona Free Fire):', 'https://ragnarokseries.games/resultados')
   return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`
 }

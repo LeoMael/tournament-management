@@ -148,11 +148,14 @@ try {
   await db.exec(fs.readFileSync(root + 'tests/finish_safe_updates.sql', 'utf8'))
   console.log('PASS finish_safe_updates.sql')
   for (const file of files.slice(files.indexOf('migrations/047_archive_teams_without_ff_rooms.sql'))) {
+    if (file === 'migrations/048_readable_tournament_urls.sql') await db.exec(`create temporary table url_editions_before as select id,slug from tournament_editions`)
     await db.exec(fs.readFileSync(root + file, 'utf8'))
     console.log('OK', file)
   }
   await db.exec(fs.readFileSync(root + 'tests/archive_teams_independent_rooms.sql', 'utf8'))
   console.log('PASS archive_teams_independent_rooms.sql')
+  await db.exec(fs.readFileSync(root + 'tests/readable_tournament_urls.sql', 'utf8'))
+  console.log('PASS readable_tournament_urls.sql')
   for (const file of ['team_prize_payments.sql', 'finish_tournament_edition.sql', 'tournament_permissions.sql']) {
     await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
     console.log('PASS post-047', file)

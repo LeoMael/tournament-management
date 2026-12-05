@@ -25,7 +25,7 @@ test('aviso de cruce MLBB incluye rival, fecha Perú, aviso de acceso aparte y f
   assert.match(msg, /Rival: Team Beta/)
   assert.match(msg, /\(Perú\)/)
   assert.match(msg, /El acceso y las indicaciones se enviarán por este chat antes del inicio\./)
-  assert.match(msg, /https:\/\/ragnarokseries\.games\/llaves/)
+  assert.match(msg, /https:\/\/ragnarokseries\.games\/resultados/)
   assert.doesNotMatch(msg, /Contraseña:/i)
 
   const href = mlbbMatchNoticeLink(ctx)

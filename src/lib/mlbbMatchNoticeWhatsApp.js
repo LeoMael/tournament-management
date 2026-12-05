@@ -1,6 +1,6 @@
 import { whatsappPhone } from './soloWhatsApp.js'
 
-const LLAVES_URL = 'https://ragnarokseries.games/llaves'
+const LLAVES_URL = 'https://ragnarokseries.games/resultados'
 
 function formatPeruDateTime(value) {
   if (!value) return null
