@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ErrorBox, Modal } from './ui'
-import { dateTime, toLocalInput } from '../lib/format'
+import { toLocalInput } from '../lib/format'
 
-export default function SoloScheduleForm({ room, deadline, busy, onClose, onSave }) {
+export default function SoloScheduleForm({ room, busy, onClose, onSave }) {
   const [name, setName] = useState(room.name)
   const [scheduledAt, setScheduledAt] = useState(toLocalInput(room.scheduled_at))
   const [closesAt, setClosesAt] = useState(toLocalInput(room.closes_at))
@@ -19,7 +19,6 @@ export default function SoloScheduleForm({ room, deadline, busy, onClose, onSave
     if (!Number.isFinite(scheduled.getTime()) || !Number.isFinite(closes.getTime())) { setError('Completa ambas fechas.'); return }
     if (datesChanged && closes.getTime() <= Date.now()) { setError('El nuevo cierre debe estar en el futuro.'); return }
     if (datesChanged && closes > scheduled) { setError('El cierre no puede ser posterior a la partida. Mueve también la fecha de partida si necesitas más tiempo.'); return }
-    if (datesChanged && deadline && closes > new Date(deadline)) { setError('El cierre supera el plazo general. Amplíalo primero en Configuración.'); return }
     setError('')
     const problem = await onSave({ room_id: room.id, name: cleanName, scheduled_at: scheduledChanged ? scheduled.toISOString() : room.scheduled_at, closes_at: closesChanged ? closes.toISOString() : room.closes_at })
     if (problem) setError(problem)
@@ -32,7 +31,6 @@ export default function SoloScheduleForm({ room, deadline, busy, onClose, onSave
         <label className="field">Fecha y hora de partida<input type="datetime-local" required value={scheduledAt} disabled={busy} onChange={(event) => setScheduledAt(event.target.value)} /></label>
       </div>
       <p className="hint">Hora del dispositivo: {Intl.DateTimeFormat().resolvedOptions().timeZone}. Puedes cambiar el nombre y las fechas; los precios, premios y participantes se conservan.</p>
-      {deadline && <p className="hint">Plazo general del torneo: {dateTime(deadline)}. Para superar ese plazo, amplíalo primero en Configuración.</p>}
       {room.status === 'closed' && <p className="tm-notice">Esta sala seguirá con las inscripciones cerradas. Cambiar el horario no las reabre.</p>}
       {room.status === 'open' && room.is_paused && <p className="tm-notice">Esta sala seguirá pausada. Después de ajustar el horario, usa «Abrir inscripciones» cuando quieras recibir jugadores.</p>}
       <p className="hint">Si ya compartiste el nombre o el horario con los jugadores, avísales del cambio por WhatsApp.</p>

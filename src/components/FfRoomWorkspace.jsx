@@ -215,7 +215,7 @@ export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomI
       if (!problem) setEditing(false)
       return problem
     }} />}
-    {details && room && <SoloScheduleForm room={room} deadline={settings.registration_deadline} busy={busy} onClose={() => !busy && setDetails(false)} onSave={async (values) => {
+    {details && room && <SoloScheduleForm room={room} busy={busy} onClose={() => !busy && setDetails(false)} onSave={async (values) => {
       const problem = await run(() => roomAction('details', values))
       if (!problem) setDetails(false)
       return problem

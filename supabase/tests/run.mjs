@@ -148,6 +148,7 @@ try {
   await db.exec(fs.readFileSync(root + 'tests/finish_safe_updates.sql', 'utf8'))
   console.log('PASS finish_safe_updates.sql')
   for (const file of files.slice(files.indexOf('migrations/047_archive_teams_without_ff_rooms.sql'))) {
+    if (file === 'migrations/051_ff_rooms_own_deadline.sql') break
     if (file === 'migrations/048_readable_tournament_urls.sql') await db.exec(`create temporary table url_editions_before as select id,slug from tournament_editions`)
     if (file === 'migrations/050_automatic_game_prize_pool.sql') await db.exec(`create temporary table automatic_pool_before as select jsonb_build_object(
       'prizes',(select jsonb_agg(to_jsonb(p) order by id) from prizes p),
@@ -167,6 +168,14 @@ try {
   for (const file of ['team_prize_payments.sql', 'finish_tournament_edition.sql', 'tournament_permissions.sql']) {
     await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
     console.log('PASS post-047', file)
+  }
+  await db.exec(fs.readFileSync(root + 'migrations/051_ff_rooms_own_deadline.sql', 'utf8'))
+  console.log('OK 051_ff_rooms_own_deadline.sql')
+  await db.exec(fs.readFileSync(root + 'tests/ff_rooms_own_deadline.sql', 'utf8'))
+  console.log('PASS ff_rooms_own_deadline.sql')
+  for (const file of ['start_ff_room_directly.sql', 'team_prize_payments.sql', 'tournament_permissions.sql']) {
+    await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
+    console.log('PASS post-051', file)
   }
 } finally {
   await db.close()
