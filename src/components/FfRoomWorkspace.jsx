@@ -18,6 +18,7 @@ import { downloadSoloPhones } from '../lib/soloExports'
 import { ffPreparedWhatsAppLink } from '../lib/ffRoomWhatsApp'
 import { FfRoomCard, FfRoomTabs } from './FfRoomNavigation'
 import { prepareWhatsAppLaunch } from '../lib/whatsappLaunch'
+import RoomCapacityVisibility from './RoomCapacityVisibility'
 
 async function scopedRows(table, filters, order = 'id') {
   const rows = []
@@ -165,6 +166,7 @@ export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomI
       </aside>
       <div className="tm-room-detail">{room ? <>
         <section className="card solo-overview">
+          {isAdmin && <RoomCapacityVisibility key={room.id} room={room} kind={kind} editionId={settings.edition_id} disabled={busy} onChanged={(show_capacity) => setData((current) => ({ ...current, rooms: current.rooms.map((row) => row.id === room.id ? { ...row, show_capacity } : row) }))} />}
           <div className="solo-room-heading"><h2>{room.name}</h2>{badge(room)}<span className="solo-occupancy">{count(room.id)} / {room.capacity} {isDuo ? 'dúos' : 'jugadores'}</span></div>
           <div className="ff-room-prizes">{config.mode === 'top' ? prizes.map((prize) => <span key={prize.place}>{prize.place}.º <strong>{money(prize.amount)}</strong></span>) : <span>{money(room.kill_reward)} por kill del dúo · {money(room.booyah_reward)} Booyah</span>}</div>
           <details className="solo-details"><summary>Detalles de la sala</summary><div className="solo-detail-values"><span>Partida <strong>{dateTime(room.scheduled_at)}</strong></span><span>Cierre <strong>{dateTime(room.closes_at)}</strong></span><span>Entrada {isDuo ? 'por dúo' : 'individual'} <strong>{money(room.entry_price)}</strong></span></div></details>

@@ -177,6 +177,14 @@ try {
     await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
     console.log('PASS post-051', file)
   }
+  await db.exec(fs.readFileSync(root + 'migrations/052_ff_room_capacity_visibility.sql', 'utf8'))
+  console.log('OK 052_ff_room_capacity_visibility.sql')
+  await db.exec(fs.readFileSync(root + 'tests/ff_room_capacity_visibility.sql', 'utf8'))
+  console.log('PASS ff_room_capacity_visibility.sql')
+  for (const file of ['ff_rooms_own_deadline.sql', 'start_ff_room_directly.sql', 'team_prize_payments.sql', 'tournament_permissions.sql', 'finish_tournament_edition.sql']) {
+    await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
+    console.log('PASS post-052', file)
+  }
 } finally {
   await db.close()
 }
