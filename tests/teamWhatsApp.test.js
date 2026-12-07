@@ -51,6 +51,7 @@ test('la confirmación se dirige al equipo aunque el titular del comprobante sea
       const message = new URL(teamConfirmationLink({ ...registration, game_key, captain_name })).searchParams.get('text')
       assert.equal(message, original)
       assert.ok(message.startsWith('✓ *INSCRIPCIÓN CONFIRMADA*'))
+      assert.ok(message.includes('*La asignación de tu equipo al grupo o bloque correspondiente se comunicará por este chat unas horas antes del inicio del torneo.*'))
     }
   }
 })
