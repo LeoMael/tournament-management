@@ -7,12 +7,12 @@ export function teamConfirmationLink(registration) {
   const phone = whatsappPhone(registration.captain_whatsapp)
   if (!phone || !registration.team_name?.trim()) return null
   const message = [
-    '✓ *INSCRIPCIÓN CONFIRMADA*',
-    '', 'La inscripción de *' + registration.team_name + '* a *' + GAME_NAMES[registration.game_key] + '* fue aprobada.',
+    '*INSCRIPCIÓN CONFIRMADA ✓*',
+    '', 'El equipo *' + registration.team_name + '* está oficialmente inscrito en el torneo de *' + GAME_NAMES[registration.game_key] + '*.',
     '', 'Consulta los horarios en el cronograma oficial:',
     'https://ragnarokseries.games/cronograma',
     '', '*La asignación de tu equipo al grupo o bloque correspondiente se comunicará por este chat unas horas antes del inicio del torneo.*',
-    '', 'Mantente atento a este chat: aquí te enviaremos el acceso a la sala antes del inicio de tu partida.',
+    '', '_Mantente atento a este chat: aquí te enviaremos el acceso a la sala antes del inicio de tu partida._',
   ].join('\n')
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message)
 }

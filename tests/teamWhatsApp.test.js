@@ -21,7 +21,7 @@ test('confirmación MLBB abre el número del capitán con equipo y juego correct
   assert.equal(link.origin, 'https://wa.me')
   assert.equal(link.pathname, '/51987654321')
   const message = link.searchParams.get('text')
-  for (const value of [registration.team_name, 'Mobile Legends: Bang Bang', 'fue aprobada']) assert.ok(message.includes(value))
+  for (const value of [registration.team_name, 'Mobile Legends: Bang Bang', 'está oficialmente inscrito']) assert.ok(message.includes(value))
   assert.ok(!message.includes(registration.captain_name))
   assert.ok(message.includes('https://ragnarokseries.games/cronograma'))
   assert.ok(message.includes('Mantente atento a este chat: aquí te enviaremos el acceso a la sala antes del inicio de tu partida.'))
@@ -33,7 +33,7 @@ test('confirmación MLBB abre el número del capitán con equipo y juego correct
 test('confirmación Free Fire funciona para equipos y conserva el prefijo internacional', () => {
   const link = new URL(teamConfirmationLink({ ...registration, game_key: 'ff', captain_whatsapp: '+57 3001234567' }))
   assert.equal(link.pathname, '/573001234567')
-  assert.ok(link.searchParams.get('text').includes('a *Free Fire* fue aprobada.'))
+  assert.ok(link.searchParams.get('text').includes('en el torneo de *Free Fire*.'))
   assert.ok(!link.searchParams.get('text').includes('Mobile Legends'))
 })
 
@@ -50,7 +50,7 @@ test('la confirmación se dirige al equipo aunque el titular del comprobante sea
     for (const captain_name of ['Otra persona', '', null]) {
       const message = new URL(teamConfirmationLink({ ...registration, game_key, captain_name })).searchParams.get('text')
       assert.equal(message, original)
-      assert.ok(message.startsWith('✓ *INSCRIPCIÓN CONFIRMADA*'))
+      assert.ok(message.startsWith('*INSCRIPCIÓN CONFIRMADA ✓*'))
       assert.ok(message.includes('*La asignación de tu equipo al grupo o bloque correspondiente se comunicará por este chat unas horas antes del inicio del torneo.*'))
     }
   }
