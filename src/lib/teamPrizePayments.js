@@ -23,14 +23,13 @@ export function teamPrizeNoticeLink(settlement, payment, team, context) {
     || !payment?.paid_at || !Number.isFinite(amount) || amount <= 0
     || ![1, 2, 3].includes(payment?.place)) return null
   const message = [
-    payment.team_name + ', ¡el premio de tu equipo ya fue pagado! ✓',
-    '', 'Torneo: ' + settlement.edition_name,
-    'Juego: ' + (settlement.game_key === 'ff' ? 'Free Fire' : 'Mobile Legends: Bang Bang'),
-    'Puesto: ' + payment.place + '.º lugar',
-    'Importe: S/ ' + amount.toFixed(2),
-    'Yape de destino del pago: ' + payment.prize_yape_phone,
-    '', 'Revisa tu Yape para confirmar que recibiste el depósito.',
-    '', '¡Gracias por participar y confiar en RAGNAROK! Te esperamos en el próximo torneo.',
+    '*DEPÓSITO REALIZADO ✓*',
+    '', '¡Felicitaciones, *' + payment.team_name + '*, por alcanzar el *' + payment.place + '.º lugar* en *' + (settlement.game_key === 'ff' ? 'Free Fire' : 'Mobile Legends: Bang Bang') + '*!',
+    '', 'Torneo: *' + settlement.edition_name + '*',
+    '', '*Importe depositado: S/ ' + amount.toFixed(2) + '*',
+    'Yape de destino: ' + payment.prize_yape_phone,
+    '', '_Revisen su Yape para confirmar que recibieron el depósito._',
+    '', 'Gracias por competir y formar parte de *RAGNAROK U-Series*. ¡Nos vemos en el próximo torneo!',
   ].join('\n')
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message)
 }
