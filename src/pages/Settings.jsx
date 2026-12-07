@@ -12,8 +12,6 @@ import { publicUrl, removeFile, uploadFile } from '../lib/storage'
 function GeneralCard({ initial, onSaved }) {
   const toast = useToast()
   const [form, setForm] = useState({
-    registration_open: initial.registration_open,
-    solo_enabled: initial.solo_enabled ?? false,
     deadline: toLocalInput(initial.registration_deadline),
     yape_number: initial.yape_number,
     yape_holder: initial.yape_holder,
@@ -36,8 +34,6 @@ function GeneralCard({ initial, onSaved }) {
       let qrPath = initial.yape_qr_path
       if (qrFile) qrPath = await uploadFile('public-assets', qrFile)
       const { error } = await supabase.from('tournament_settings').update({
-        registration_open: form.registration_open,
-        ...(initial.solo_enabled !== undefined ? { solo_enabled: form.solo_enabled } : {}),
         registration_deadline: new Date(form.deadline).toISOString(),
         yape_number: form.yape_number.trim(),
         yape_holder: form.yape_holder.trim(),
@@ -62,14 +58,6 @@ function GeneralCard({ initial, onSaved }) {
   return (
     <form className="card" onSubmit={save}>
       <h2>Inscripciones y pago</h2>
-      <label className="check" style={{ marginBottom: '.9rem' }}>
-        <input type="checkbox" checked={form.registration_open} onChange={(e) => set('registration_open', e.target.checked)} />
-        Permitir inscripciones de equipos y salas FF (interruptor general)
-      </label>
-      {initial.solo_enabled !== undefined && <label className="check" style={{ marginBottom: '.9rem' }}>
-        <input type="checkbox" checked={form.solo_enabled} onChange={(e) => set('solo_enabled', e.target.checked)} />
-        Habilitar Solo por kills y Booyah (solo esta modalidad)
-      </label>}
       <div className="form-row">
         <label className="field"><span>Cierre del torneo por equipos (hora local)</span>
           <input type="datetime-local" required value={form.deadline} onChange={(e) => set('deadline', e.target.value)} />
@@ -78,7 +66,7 @@ function GeneralCard({ initial, onSaved }) {
           <input value={form.contact_whatsapp} maxLength={15} inputMode="tel" onChange={(e) => set('contact_whatsapp', e.target.value)} />
         </label>
       </div>
-      <p className="hint">Cada sala Free Fire utiliza su propia fecha de cierre de inscripción, configurada dentro de la sala.</p>
+      <p className="hint">Las inscripciones de equipos se abren o cierran en la tarjeta de cada juego. Cada sala Free Fire se abre o pausa desde Salas Free Fire y utiliza su propia fecha de cierre.</p>
       <div className="form-row">
         <label className="field"><span>Enlace del grupo de WhatsApp (comunidad)</span>
           <input type="url" placeholder="https://chat.whatsapp.com/…" maxLength={120} value={form.whatsapp_group_url} onChange={(e) => set('whatsapp_group_url', e.target.value)} />

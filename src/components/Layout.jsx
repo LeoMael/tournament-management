@@ -89,11 +89,12 @@ export default function Layout() {
   useEffect(() => {
     let active = true
     const refresh = () => Promise.all([
-      supabase.from('tournament_settings').select('registration_open').eq('id', 1).maybeSingle(),
+      supabase.from('games').select('is_open'),
       supabase.rpc('current_edition_lifecycle'),
-    ]).then(([settings, edition]) => {
+    ]).then(([games, edition]) => {
       if (!active) return
-      setOpen(settings.data ? settings.data.registration_open : null)
+      // Inscripciones de equipos: abiertas si algún juego las tiene activadas.
+      setOpen(games.data ? games.data.some((game) => game.is_open) : null)
       setFinished(!edition.error && Boolean(edition.data?.finished_at))
     })
     void refresh()
