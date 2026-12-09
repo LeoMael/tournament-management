@@ -24,7 +24,7 @@ function GeneralCard({ initial, onSaved }) {
 
   const save = async (e) => {
     e.preventDefault()
-    if (!form.deadline) return toast.error('Define la fecha de cierre.')
+    if (!form.deadline) return toast.error('Define la fecha límite de inscripción de equipos.')
     const group = form.whatsapp_group_url.trim()
     if (group && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,60}$/.test(group)) {
       return toast.error('El enlace del grupo debe ser de la forma https://chat.whatsapp.com/…')
@@ -59,7 +59,7 @@ function GeneralCard({ initial, onSaved }) {
     <form className="card" onSubmit={save}>
       <h2>Inscripciones y pago</h2>
       <div className="form-row">
-        <label className="field"><span>Cierre del torneo por equipos (hora local)</span>
+        <label className="field"><span>Fecha límite de inscripción de equipos (hora local)</span>
           <input type="datetime-local" required value={form.deadline} onChange={(e) => set('deadline', e.target.value)} />
         </label>
         <label className="field"><span>WhatsApp de contacto</span>
