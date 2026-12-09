@@ -217,10 +217,8 @@ export default function Settings() {
   // `key` fuerza a reiniciar el estado del formulario tras guardar.
   return (
     <>
-      <PageHeader eyebrow="Sistema" title="Configuración" subtitle="Precios, premios, cupos, fecha de cierre, datos de pago y bases. Los cambios se reflejan en el sitio público." />
+      <PageHeader eyebrow="Sistema" title="Configuración" subtitle="Precios, premios, cupos, fecha límite y datos de pago. Los cambios se reflejan en el sitio público." />
       <div className="grid" style={{ gap: '1rem' }}>
-        <MigrationHistory status={migration} loading={migrationLoading} onRefresh={refreshVersionAndPrizes} />
-        <EditionSettings />
         <GeneralCard key={`g-${version}`} initial={data.settings} onSaved={reload} />
         <div className="grid grid--2">
           {data.games.map((g) => <GameCard key={`${g.key}-${version}`} game={g} onSaved={reload} />)}
@@ -231,6 +229,8 @@ export default function Settings() {
           <div className="card"><h2>Bolsa y premios</h2><p>No se pudieron cargar los datos de premios. Verifica la migración 006 y actualiza la versión; no se guardaron cambios de premios.</p></div>
         ) : <PrizeSettings key={`prizes-${version}-${migration.rows.some((row) => row.version === '050')}`} games={data.games} prizes={data.prizes} pools={data.pools} editionId={data.settings.edition_id} automaticPool={migration.rows.some((row) => row.version === '050')} />}
         {data.prizes?.some((p) => p.game_key === null) && <details className="card"><summary>Premios anteriores · {data.prizes.filter((p) => p.game_key === null).length} sin asignar</summary><p>Estos valores se conservan sin asignar. Ingresa manualmente los premios correspondientes en cada juego.</p>{data.prizes.filter((p) => p.game_key === null).map((p) => <p key={p.id}>Puesto {p.place} · {p.label} · {money(p.amount)}{p.description ? ` · ${p.description}` : ''}</p>)}</details>}
+        <EditionSettings />
+        <MigrationHistory status={migration} loading={migrationLoading} onRefresh={refreshVersionAndPrizes} />
       </div>
     </>
   )
