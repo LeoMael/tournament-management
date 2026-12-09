@@ -56,16 +56,29 @@ export function lobbyState(stage, matchId, results, teams) {
 
 export const STATE_LABEL = { done: 'Terminada', live: 'En curso', idle: 'Pendiente' }
 
-// Nombre visible de la división de equipos de una fase: «Grupo A», «Grupo B»…
-// o «General» si la fase tiene un solo grupo. Internamente se sigue guardando
-// como número de sala (1, 2…); «Sala» queda para la sala del juego (ID y contraseña).
-export function groupLabel(room, count = 2) {
+export const GROUP_NAME_MAX = 30
+
+// Nombre que el organizador escribió para un grupo (config.room_names: { "1": "Norte" }), o null.
+export function customGroupName(names, room) {
+  const name = typeof names?.[room] === 'string' ? names[room].trim() : ''
+  return name || null
+}
+
+// Nombre automático de la división de equipos de una fase: «Grupo A», «Grupo B»…
+// o «General» si la fase tiene un solo grupo.
+export function defaultGroupLabel(room, count = 2) {
   if ((Number(count) || 1) <= 1) return 'General'
   return `Grupo ${room <= 26 ? String.fromCharCode(64 + room) : room}`
 }
 
+// Nombre visible: el escrito por el organizador o, si no hay, el automático. Internamente se
+// sigue guardando como número (1, 2…); «Sala» queda para la sala del juego (ID y contraseña).
+export function groupLabel(room, count = 2, names = null) {
+  return customGroupName(names, room) ?? defaultGroupLabel(room, count)
+}
+
 // Etiqueta visual; conserva el número de sala utilizado por el backend.
 export function brRoomLabel(stage, room) {
-  if ((Number(stage.config?.rooms) || 1) <= 1) return 'General'
-  return stage.game_key === 'ff' ? groupLabel(room, stage.config?.rooms) : `Sala ${room}`
+  if (stage.game_key === 'ff') return groupLabel(room, Number(stage.config?.rooms) || 1, stage.config?.room_names)
+  return (Number(stage.config?.rooms) || 1) <= 1 ? 'General' : `Sala ${room}`
 }

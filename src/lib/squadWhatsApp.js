@@ -1,5 +1,5 @@
 import { whatsappPhone } from './soloWhatsApp.js'
-import { brRoomLabel } from './rooms.js'
+import { brRoomLabel, customGroupName } from './rooms.js'
 
 export function squadAccessLink({ stage, match, room, team, slot, access, closed = false }) {
   const phone = whatsappPhone(team?.captain_whatsapp)
@@ -13,7 +13,7 @@ export function squadAccessLink({ stage, match, room, team, slot, access, closed
   const configured = Number(stage.config?.lobbies)
   const total = stage.config?.br_tiebreak_mode === 'qualifier' ? 2 : stage.config?.br_tiebreak_mode === 'final' ? 3
     : Number.isInteger(configured) && configured >= match.round && configured <= 20 ? configured : null
-  const group = rooms === 1 && stage.config?.br_tiebreak_mode === 'final' ? 'GRAN FINAL' : brRoomLabel(stage, room).toUpperCase()
+  const group = rooms === 1 && stage.config?.br_tiebreak_mode === 'final' && !customGroupName(stage.config?.room_names, room) ? 'GRAN FINAL' : brRoomLabel(stage, room).toUpperCase()
   const lines = [
     'Acceso para *' + team.team_name + '*',
     '', '*' + group + ' · PARTIDA ' + match.round + (total ? ' DE ' + total : '') + '*',

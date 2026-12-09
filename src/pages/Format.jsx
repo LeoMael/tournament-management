@@ -504,11 +504,13 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     refresh()
   }
   // Guarda las salas de la fase (cuántas y en cuál juega cada equipo).
-  const saveRooms = async (rooms, roomOf, slotOf) => {
+  const saveRooms = async (rooms, roomOf, slotOf, roomNames = {}) => {
     setBusyMatch('rooms')
     const config = { ...stage.config }
     if (rooms > 1) { config.rooms = rooms; config.room_of = roomOf } else { delete config.rooms; delete config.room_of }
     config.slot_of = slotOf
+    if (Object.keys(roomNames).length) config.room_names = roomNames
+    else delete config.room_names
     const { error: err } = await supabase.from('stages').update({ config }).eq('id', stage.id)
     setBusyMatch(null)
     if (err) return toast.error(err.message)
@@ -944,7 +946,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
         <PointsModal stage={stage} scoringReference={scoringReference} hasResults={results.length > 0} busy={busyMatch === 'points'} onClose={() => setEditingPoints(false)} onSave={savePoints} />
       )}
       {editingRooms && (
-        <RoomsModal teams={allTeams} rooms={Number(stage.config?.rooms) || 1} roomOf={stage.config?.room_of} hasResults={results.length > 0} slotOf={stage.config?.slot_of}
+        <RoomsModal teams={allTeams} rooms={Number(stage.config?.rooms) || 1} roomOf={stage.config?.room_of} hasResults={results.length > 0} slotOf={stage.config?.slot_of} roomNames={stage.config?.room_names}
           busy={busyMatch === 'rooms'} onClose={() => setEditingRooms(false)} onSave={saveRooms} />
       )}
       {choosingChampion && (

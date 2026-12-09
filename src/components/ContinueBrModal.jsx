@@ -106,7 +106,7 @@ export default function ContinueBrModal({ stage, totals, teamName, pending, next
       <div className="qual-groups">
         {byRoom.map(({ room, rows }) => (
           <div className="qual-group" key={room}>
-            {rooms > 1 && <h4>{groupLabel(room, rooms)}</h4>}
+            {rooms > 1 && <h4>{groupLabel(room, rooms, stage.config?.room_names)}</h4>}
             {rows.map((r) => {
               const on = isOn(r)
               return (

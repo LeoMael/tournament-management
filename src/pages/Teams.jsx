@@ -205,7 +205,7 @@ export default function Teams() {
     if (!stage) return null
     const participants = (data.regs ?? []).filter((t) => t.game_key === game && t.status === 'approved' && (!stage.config?.participants || stage.config.participants.includes(t.id)))
     const roomOf = roomOfStage(stage)
-    return { rooms: Number(stage.config?.rooms) || 1, roomOf, slots: resolveSlots(participants, roomOf, stage.config?.slot_of), ids: new Set(participants.map((t) => t.id)) }
+    return { rooms: Number(stage.config?.rooms) || 1, names: stage.config?.room_names, roomOf, slots: resolveSlots(participants, roomOf, stage.config?.slot_of), ids: new Set(participants.map((t) => t.id)) }
   }, [data, game])
 
   const counts = useMemo(() => {
@@ -318,7 +318,7 @@ export default function Teams() {
                       {team.status === 'withdrawn' && <span className="badge badge--withdrawn">Retirado</span>}
                     </div>
                   </td>
-                  {placing?.rooms > 1 && <td>{inRoom ? <span className="slot-chip">{groupLabel(placing.roomOf(team.id), placing.rooms)}</span> : '—'}</td>}
+                  {placing?.rooms > 1 && <td>{inRoom ? <span className="slot-chip">{groupLabel(placing.roomOf(team.id), placing.rooms, placing.names)}</span> : '—'}</td>}
                   {placing && <td>{inRoom ? <span className="slot-chip" title="Slot fijo del equipo en la sala del juego">{placing.slots[team.id]}</span> : '—'}</td>}
                   {stageCount > 0 && <td><StatusBadge status={phases.get(team.id)?.tone ?? 'pending'}>{phases.get(team.id)?.label ?? '—'}</StatusBadge></td>}
                   <td className="num">{played}</td>
@@ -347,7 +347,7 @@ export default function Teams() {
                           <p className="roster-meta" style={{ margin: 0 }}>
                             {team.institution === 'UNAP' ? 'UNAP' : team.other_institution || 'Otra institución'}
                             {team.professional_school ? ` · ${team.professional_school}` : ''}
-                            {placing?.rooms > 1 && inRoom ? ` · ${groupLabel(placing.roomOf(team.id), placing.rooms)}` : ''}
+                            {placing?.rooms > 1 && inRoom ? ` · ${groupLabel(placing.roomOf(team.id), placing.rooms, placing.names)}` : ''}
                             {placing && inRoom ? ` · Slot ${placing.slots[team.id]}` : ''}
                           </p>
                           {logo && (

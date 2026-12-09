@@ -155,7 +155,7 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
     if (sortedTeams.length === 0) return toast.error('No hay equipos en este grupo.')
     const lines = [
       `RAGNAROK U-SERIES — FREE FIRE`,
-      `Fase: ${currentFfStage.name} | ${groupLabel(selectedRoom, roomsCount)} (${sortedTeams.length} equipos)`,
+      `Fase: ${currentFfStage.name} | ${groupLabel(selectedRoom, roomsCount, currentFfStage?.config?.room_names)} (${sortedTeams.length} equipos)`,
       `--------------------------------------------------`,
       ...sortedTeams.map((t) => {
         const slot = slots[t.id] ? `Slot ${slots[t.id]}` : 'Slot --'
@@ -294,7 +294,7 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
                       className={`seg-btn ${selectedRoom === r ? 'seg-btn--on' : ''}`}
                       onClick={() => setSelectedRoom(r)}
                     >
-                      {groupLabel(r, roomsCount)}
+                      {groupLabel(r, roomsCount, currentFfStage?.config?.room_names)}
                       <span className="seg-count">
                         {participants.filter((t) => roomOf(t.id) === r).length}
                       </span>
@@ -317,13 +317,13 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
           {!currentFfStage ? (
             <p className="hint">Aún no hay fases de Free Fire configuradas en Grupos y llaves.</p>
           ) : teamsInRoom.length === 0 ? (
-            <p className="hint">No hay equipos asignados a {groupLabel(selectedRoom, roomsCount)}.</p>
+            <p className="hint">No hay equipos asignados a {groupLabel(selectedRoom, roomsCount, currentFfStage?.config?.room_names)}.</p>
           ) : (
             <>
               {/* Barra de métricas y duelo de carreras/universidades */}
               <div className="live-guide-meta">
                 <div>
-                  <strong>{teamsInRoom.length}</strong> equipos en {groupLabel(selectedRoom, roomsCount)}
+                  <strong>{teamsInRoom.length}</strong> equipos en {groupLabel(selectedRoom, roomsCount, currentFfStage?.config?.room_names)}
                 </div>
                 <span className="dot-sep">|</span>
                 <div className="live-meta-group">

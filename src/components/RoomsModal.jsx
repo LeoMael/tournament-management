@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal } from './ui'
 import { ROOM_SIZE, distributeRooms, resolveSlots, roomsNeeded } from '../lib/bracket'
-import { groupLabel } from '../lib/rooms'
+import { GROUP_NAME_MAX, defaultGroupLabel, groupLabel } from '../lib/rooms'
 
 const MAX_ROOMS = 12
 
@@ -45,10 +45,12 @@ function buildInitialAssign(teams, initialRooms, minRooms, roomOf) {
 
 // Salas de una fase Battle Royale. Cada sala es una competencia aparte: sus equipos juegan entre sí
 // y tienen su propia tabla (y sus propios clasificados). Máximo 12 equipos por sala.
-export default function RoomsModal({ teams, rooms: initialRooms, roomOf, slotOf, hasResults, busy, onClose, onSave }) {
+export default function RoomsModal({ teams, rooms: initialRooms, roomOf, slotOf, roomNames, hasResults, busy, onClose, onSave }) {
   const minRooms = roomsNeeded(teams.length)
   const [rooms, setRooms] = useState(Math.max(initialRooms, minRooms))
   const [assign, setAssign] = useState(() => buildInitialAssign(teams, initialRooms, minRooms, roomOf))
+  // Nombre propio de cada grupo; vacío = nombre automático (Grupo A, B… o General).
+  const [names, setNames] = useState(() => ({ ...(roomNames || {}) }))
 
   // Número fijo de cada equipo en su sala: se conserva si no cambia de sala y se puede editar.
   const [slots, setSlots] = useState(() => resolveSlots(teams, (id) => assign[id], slotOf))
@@ -58,6 +60,8 @@ export default function RoomsModal({ teams, rooms: initialRooms, roomOf, slotOf,
   const overfull = list.filter((r) => inRoom(r).length > ROOM_SIZE)
   const dupSlot = (room, id) => !slots[id] || inRoom(room).some((o) => o.id !== id && slots[o.id] === slots[id])
   const hasDup = list.some((r) => inRoom(r).some((t) => dupSlot(r, t.id)))
+  const label = (r) => groupLabel(r, rooms, names)
+  const cleanNames = () => Object.fromEntries(list.map((r) => [String(r), (names[r] || '').trim().slice(0, GROUP_NAME_MAX)]).filter(([, name]) => name))
 
   const changeRooms = (value) => {
     const n = Math.max(minRooms, Math.min(MAX_ROOMS, value))
@@ -77,14 +81,14 @@ export default function RoomsModal({ teams, rooms: initialRooms, roomOf, slotOf,
 
   const saveBtn = (
     <button className="btn btn--primary" type="button" disabled={busy || overfull.length > 0 || hasDup}
-      onClick={() => onSave(rooms, rooms > 1 ? assign : {}, slots)}>
+      onClick={() => onSave(rooms, rooms > 1 ? assign : {}, slots, cleanNames())}>
       {busy ? 'Guardando…' : 'Guardar grupos'}
     </button>
   )
 
   return (
     <Modal title="Grupos de la fase" onClose={onClose} actions={saveBtn} wide>
-      <p className="hint">Cada grupo juega por separado y tiene su propia tabla. Máximo {ROOM_SIZE} equipos por grupo. El slot de cada equipo es fijo y no depende de su posición en la tabla.</p>
+      <p className="hint">Cada grupo juega por separado y tiene su propia tabla. Máximo {ROOM_SIZE} equipos por grupo. El slot de cada equipo es fijo y no depende de su posición en la tabla. Puedes cambiar el nombre de cada grupo; si lo dejas vacío se usa el nombre automático.</p>
       <div className="room-bar">
         <span className="room-bar-label">Grupos</span>
         <span className="lb-kills" role="group" aria-label="Cantidad de grupos">
@@ -96,12 +100,15 @@ export default function RoomsModal({ teams, rooms: initialRooms, roomOf, slotOf,
         <button className="btn btn--sm btn--ghost" type="button" onClick={() => setSlots(resolveSlots(teams, (id) => assign[id], slots))}>Recorrer slots</button>
         {minRooms > 1 && <span className="hint">{teams.length} equipos: mínimo {minRooms} grupos.</span>}
       </div>
-      {overfull.length > 0 && <p className="pv-caption pv-caption--warn">{overfull.map((r) => groupLabel(r, rooms)).join(', ')} tiene más de {ROOM_SIZE} equipos. Mueve equipos a otro grupo para guardar.</p>}
+      {overfull.length > 0 && <p className="pv-caption pv-caption--warn">{overfull.map(label).join(', ')} tiene más de {ROOM_SIZE} equipos. Mueve equipos a otro grupo para guardar.</p>}
       {hasResults && <p className="pv-caption pv-caption--warn">Ya hay resultados cargados: al mover un equipo de grupo, sus puntos pasan a la tabla de su nuevo grupo.</p>}
       <div className="room-grid">
         {list.map((r) => (
           <div className="room-col" key={r}>
-            <h4 className={inRoom(r).length > ROOM_SIZE ? 'room-over' : undefined}>{groupLabel(r, rooms)} · {inRoom(r).length} {inRoom(r).length === 1 ? 'equipo' : 'equipos'}</h4>
+            <input className="room-name" type="text" maxLength={GROUP_NAME_MAX} value={names[r] ?? ''} placeholder={defaultGroupLabel(r, rooms)}
+              aria-label={`Nombre de ${defaultGroupLabel(r, rooms)}`} title="Nombre del grupo (vacío = automático)"
+              onChange={(e) => setNames({ ...names, [r]: e.target.value })} />
+            <h4 className={inRoom(r).length > ROOM_SIZE ? 'room-over' : undefined}>{inRoom(r).length} {inRoom(r).length === 1 ? 'equipo' : 'equipos'}</h4>
             {inRoom(r).map((t) => (
               <label className="room-team" key={t.id}>
                 <span>{t.team_name}</span>
@@ -112,7 +119,7 @@ export default function RoomsModal({ teams, rooms: initialRooms, roomOf, slotOf,
                     setSlots({ ...slots, [t.id]: val })
                   }} />
                 <select value={assign[t.id]} aria-label={`Grupo de ${t.team_name}`} onChange={(e) => { const next = { ...assign, [t.id]: Number(e.target.value) }; setAssign(next); const keep = { ...slots }; delete keep[t.id]; reslot(next, keep) }}>
-                  {list.map((n) => <option key={n} value={n}>{groupLabel(n, rooms)}</option>)}
+                  {list.map((n) => <option key={n} value={n}>{label(n)}</option>)}
                 </select>
               </label>
             ))}
