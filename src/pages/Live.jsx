@@ -502,8 +502,8 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
                             )}
                           </td>
                           <td>
-                            <span className={`badge badge--${m.status === 'finished' ? 'approved' : m.status === 'live' ? 'rejected' : 'pending'}`}>
-                              {m.status === 'finished' ? 'Finalizado' : m.status === 'live' ? 'En curso' : 'Pendiente'}
+                            <span className={`badge badge--${m.status === 'completed' ? 'approved' : 'pending'}`}>
+                              {m.status === 'completed' ? 'Finalizado' : 'Pendiente'}
                             </span>
                           </td>
                         </tr>
