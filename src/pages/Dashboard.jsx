@@ -45,8 +45,8 @@ export default function Dashboard() {
     <>
       <PageHeader eyebrow="Operación" title="Resumen" subtitle="Recaudación registrada, inscripciones de equipos y balance de Free Fire escuadras." />
       <div className="grid grid--4" style={{ marginBottom: '1rem' }}>
-        <div className="stat stat--ok"><small>Recaudación confirmada</small><strong>{money(finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].confirmed), 0) : sum(approved))}</strong><em>{finance ? 'Equipos FF/MLBB + individuales + Solo por kills' : `${approved.length} equipos FF/MLBB aprobados`}</em></div>
-        <div className="stat stat--warn"><small>Importe por verificar</small><strong>{money(finance ? ['teams', 'individuals', 'solo'].reduce((n, key) => n + Number(finance[key].pending), 0) : sum(pending))}</strong><em>{finance ? 'Pendientes: equipos FF/MLBB, individuales y Solo por kills' : `${pending.length} equipos FF/MLBB pendientes`}</em></div>
+        <div className="stat stat--ok"><small>Recaudación confirmada</small><strong>{money(finance ? ['teams', 'individuals'].reduce((n, key) => n + Number(finance[key].confirmed), 0) : sum(approved))}</strong><em>{finance ? 'Equipos FF/MLBB + individuales · sin salas Free Fire' : `${approved.length} equipos FF/MLBB aprobados`}</em></div>
+        <div className="stat stat--warn"><small>Importe por verificar</small><strong>{money(finance ? ['teams', 'individuals'].reduce((n, key) => n + Number(finance[key].pending), 0) : sum(pending))}</strong><em>{finance ? 'Pendientes: equipos FF/MLBB e individuales' : `${pending.length} equipos FF/MLBB pendientes`}</em></div>
         <div className="stat stat--accent"><small>Inscripciones de equipos</small><strong>{regs.length}</strong><em>FF y MLBB · {regs.filter((r) => r.status === 'rejected').length} rechazadas</em></div>
       </div>
 
