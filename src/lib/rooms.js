@@ -56,8 +56,16 @@ export function lobbyState(stage, matchId, results, teams) {
 
 export const STATE_LABEL = { done: 'Terminada', live: 'En curso', idle: 'Pendiente' }
 
+// Nombre visible de la división de equipos de una fase: «Grupo A», «Grupo B»…
+// o «General» si la fase tiene un solo grupo. Internamente se sigue guardando
+// como número de sala (1, 2…); «Sala» queda para la sala del juego (ID y contraseña).
+export function groupLabel(room, count = 2) {
+  if ((Number(count) || 1) <= 1) return 'General'
+  return `Grupo ${room <= 26 ? String.fromCharCode(64 + room) : room}`
+}
+
 // Etiqueta visual; conserva el número de sala utilizado por el backend.
 export function brRoomLabel(stage, room) {
   if ((Number(stage.config?.rooms) || 1) <= 1) return 'General'
-  return stage.game_key === 'ff' ? `Grupo ${room <= 26 ? String.fromCharCode(64 + room) : room}` : `Sala ${room}`
+  return stage.game_key === 'ff' ? groupLabel(room, stage.config?.rooms) : `Sala ${room}`
 }

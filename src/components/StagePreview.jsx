@@ -62,8 +62,8 @@ export default function StagePreview({ type, total, config, roundBo, thirdBo = n
     else if (p.byes) caption = `${plural(p.r1Matches, 'cruce', 'cruces')} en la 1.ª ronda y 1 equipo pasa directo a la siguiente ronda.${thirdNote} Luego puedes editar, agregar o quitar cruces.`
     else caption = `${plural(p.r1Matches, 'cruce', 'cruces')} en la 1.ª ronda.${thirdNote} Luego puedes editar, agregar o quitar cruces.`
   } else {
-    tiles = [['Equipos', total], ['Salas', roomSizes?.length ?? 1], ['Partidas', p.lobbies || '—']]
-    caption = p.valid ? (roomSizes?.length > 1 ? 'Cada sala juega por separado y tiene su propia tabla.' : 'Todos los equipos juegan todas las partidas.') : total < 2 ? 'Necesitas al menos 2 equipos aprobados.' : 'Cantidad de partidas inválida (1–20).'
+    tiles = [['Equipos', total], ['Grupos', roomSizes?.length ?? 1], ['Partidas', p.lobbies || '—']]
+    caption = p.valid ? (roomSizes?.length > 1 ? 'Cada grupo juega por separado y tiene su propia tabla.' : 'Todos los equipos juegan todas las partidas.') : total < 2 ? 'Necesitas al menos 2 equipos aprobados.' : 'Cantidad de partidas inválida (1–20).'
   }
   return (
     <section className={`pv ${p.valid ? '' : 'pv--invalid'} ${p.kind === 'battle_royale' ? 'pv--br' : ''}`} aria-label="Vista previa de la fase" aria-live="polite">

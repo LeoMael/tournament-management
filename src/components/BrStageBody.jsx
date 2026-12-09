@@ -23,7 +23,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
   const copyRoomForAi = async (room, match) => {
     if (!match) return toast.error('Crea las partidas de esta fase antes de copiar el prompt.')
     const roomTeams = teams.filter((t) => roomOf(t.id) === room)
-    if (!roomTeams.length) return toast.error('No hay equipos en esta sala.')
+    if (!roomTeams.length) return toast.error('No hay equipos en este grupo.')
 
     const teamIds = roomTeams.map((t) => t.id)
     const { data: players, error } = await supabase
@@ -32,7 +32,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
       .in('registration_id', teamIds)
       .order('slot')
 
-    if (error) return toast.error('Error al cargar integrantes de la sala.')
+    if (error) return toast.error('Error al cargar integrantes del grupo.')
 
     const playersByTeam = new Map()
     ;(players || []).forEach((p) => {
@@ -85,7 +85,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
           <button className="btn btn--sm btn--ai" type="button" disabled={busy || !matches.length} onClick={() => copyRoomForAi(view.room, matches[0])}>Copiar para IA</button>
         </div>
         <div className="table-wrap"><table>
-          <thead><tr><th title="Posición en la tabla">Pos.</th><th title="Número fijo en la sala">N.º</th><th>Equipo</th><th className="num">PJ</th><th className="num" title="Booyahs">Booyah</th><th className="num">Kills</th><th className="num">Pts</th></tr></thead>
+          <thead><tr><th title="Posición en la tabla">Pos.</th><th title="Slot fijo del equipo en la sala del juego">Slot</th><th>Equipo</th><th className="num">PJ</th><th className="num" title="Booyahs">Booyah</th><th className="num">Kills</th><th className="num">Pts</th></tr></thead>
           <tbody>{rows.map((r, i) => {
             const pIdx = podium.indexOf(r.id)
             const isChamp = pIdx === 0
@@ -100,7 +100,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
           )
           })}</tbody>
         </table></div>
-        {rows.length === 0 && <p className="empty">Sin equipos en esta sala.</p>}
+        {rows.length === 0 && <p className="empty">Sin equipos en este grupo.</p>}
         <p className="hint">Desempate: {brTieDescription(stage)} Los empates que afecten cupos o premios requieren una partida adicional según las bases.</p>
         {qualifyCount > 0 && <p className="hint" style={{ marginTop: 8 }}>{rooms > 1 ? `Pasan los ${qualifyCount} primeros de cada grupo` : `Pasan los ${qualifyCount} primeros`} (en verde, sujeto a resolver empates).</p>}
       </div>
@@ -118,7 +118,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
           <span className={`room-state room-state--${info.state}`}><i className={`state-dot state-dot--${info.state}`} />{STATE_LABEL[info.state]}</span>
           <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
             {info.state === 'done'
-              ? info.marked && <button className="btn btn--sm" type="button" onClick={() => onSetRoomFinished(match, room, false)}>Reabrir sala</button>
+              ? info.marked && <button className="btn btn--sm" type="button" onClick={() => onSetRoomFinished(match, room, false)}>Reabrir</button>
               : info.state === 'live' && <button className="btn btn--sm btn--ok" type="button" onClick={() => onSetRoomFinished(match, room, true)} title="Termina aunque falten equipos por colocar">Marcar terminada</button>}
             <button
               className={`btn btn--sm ${copiedAi ? 'btn--ai-done' : 'btn--ai'}`}
@@ -135,7 +135,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
         </h2>
         {info.total > 0 && <p className="hint" style={{ margin: '-6px 0 10px' }}>{info.placed} de {info.total} equipos con puesto.</p>}
         <div className="table-wrap"><table>
-          <thead><tr><th>Puesto</th><th>N.º</th><th>Equipo</th><th className="num">Kills</th><th className="num">Pts</th></tr></thead>
+          <thead><tr><th>Puesto</th><th>Slot</th><th>Equipo</th><th className="num">Kills</th><th className="num">Pts</th></tr></thead>
           <tbody>
             {placed.map((r) => (
               <tr key={r.registration_id}><td><strong>{r.absent ? 'Ausente' : r.placement}</strong></td><td><span className="slot-chip">{slots[r.registration_id]}</span></td><td>{teamName(r.registration_id)}</td><td className="num">{r.kills}</td><td className="num"><strong>{Number(r.points)}</strong></td></tr>
@@ -145,7 +145,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
             ))}
           </tbody>
         </table></div>
-        {placed.length === 0 && <p className="hint" style={{ marginTop: 8 }}>Aún sin resultado en esta sala.</p>}
+        {placed.length === 0 && <p className="hint" style={{ marginTop: 8 }}>Aún sin resultado en este grupo.</p>}
       </div>
     )
   }

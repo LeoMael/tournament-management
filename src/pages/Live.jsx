@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { ErrorBox, PageHeader, Spinner } from '../components/ui'
 import { GAME_LABEL } from '../lib/format'
-import { roomOfStage } from '../lib/rooms'
+import { groupLabel, roomOfStage } from '../lib/rooms'
 import { compareMatches, isThirdPlace, resolveSlots } from '../lib/bracket'
 
 const PLATFORMS = ['YouTube', 'Facebook', 'TikTok', 'Twitch', 'Instagram', 'Kick', 'X (Twitter)']
@@ -152,10 +152,10 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
   }, [sortedTeams, search, slots])
 
   const copyFfList = () => {
-    if (sortedTeams.length === 0) return toast.error('No hay equipos en esta sala.')
+    if (sortedTeams.length === 0) return toast.error('No hay equipos en este grupo.')
     const lines = [
       `RAGNAROK U-SERIES — FREE FIRE`,
-      `Fase: ${currentFfStage.name} | Sala ${selectedRoom} (${sortedTeams.length} equipos)`,
+      `Fase: ${currentFfStage.name} | ${groupLabel(selectedRoom, roomsCount)} (${sortedTeams.length} equipos)`,
       `--------------------------------------------------`,
       ...sortedTeams.map((t) => {
         const slot = slots[t.id] ? `Slot ${slots[t.id]}` : 'Slot --'
@@ -286,7 +286,7 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
               )}
 
               {roomsCount > 1 && (
-                <div className="seg" role="group" aria-label="Salas">
+                <div className="seg" role="group" aria-label="Grupos">
                   {Array.from({ length: roomsCount }, (_, i) => i + 1).map((r) => (
                     <button
                       key={r}
@@ -294,7 +294,7 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
                       className={`seg-btn ${selectedRoom === r ? 'seg-btn--on' : ''}`}
                       onClick={() => setSelectedRoom(r)}
                     >
-                      Sala {r}
+                      {groupLabel(r, roomsCount)}
                       <span className="seg-count">
                         {participants.filter((t) => roomOf(t.id) === r).length}
                       </span>
@@ -310,20 +310,20 @@ function LiveTransmissionGuide({ regs, stages, matches }) {
               placeholder="Buscar por equipo, carrera o institución…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Buscar en la sala"
+              aria-label="Buscar en el grupo"
             />
           </div>
 
           {!currentFfStage ? (
             <p className="hint">Aún no hay fases de Free Fire configuradas en Grupos y llaves.</p>
           ) : teamsInRoom.length === 0 ? (
-            <p className="hint">No hay equipos asignados a la Sala {selectedRoom}.</p>
+            <p className="hint">No hay equipos asignados a {groupLabel(selectedRoom, roomsCount)}.</p>
           ) : (
             <>
               {/* Barra de métricas y duelo de carreras/universidades */}
               <div className="live-guide-meta">
                 <div>
-                  <strong>{teamsInRoom.length}</strong> equipos en Sala {selectedRoom}
+                  <strong>{teamsInRoom.length}</strong> equipos en {groupLabel(selectedRoom, roomsCount)}
                 </div>
                 <span className="dot-sep">|</span>
                 <div className="live-meta-group">

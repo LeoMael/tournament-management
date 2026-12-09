@@ -6,7 +6,7 @@ import { GAME_LABEL, money } from '../lib/format'
 import { publicUrl } from '../lib/storage'
 import { computeStandings, currentFfStandings, teamPhases } from '../lib/standings'
 import { isThirdPlace, loserOf, resolveSlots, totalRounds } from '../lib/bracket'
-import { roomOfStage } from '../lib/rooms'
+import { groupLabel, roomOfStage } from '../lib/rooms'
 import TeamPrizePayments from '../components/TeamPrizePayments'
 
 async function downloadTeamLogo(url, teamName) {
@@ -291,7 +291,7 @@ export default function Teams() {
           <thead>
             <tr>
               <th className="num">#</th><th></th><th>Equipo</th>
-              {placing?.rooms > 1 && <th>Sala</th>}{placing && <th title="Lugar del equipo en la sala">Lugar en la sala</th>}
+              {placing?.rooms > 1 && <th>Grupo</th>}{placing && <th title="Slot del equipo en la sala del juego">Slot</th>}
               {stageCount > 0 && <th>Fase</th>}<th className="num" title="Partidos jugados">PJ</th><th className="num" title={isBr ? 'Booyahs' : 'Victorias'}>{isBr ? 'Booyah' : 'G'}</th>
               {!isBr && <th className="num" title="Derrotas">P</th>}
               {!isBr && <th className="num" title="Diferencia de marcador">Dif</th>}
@@ -318,8 +318,8 @@ export default function Teams() {
                       {team.status === 'withdrawn' && <span className="badge badge--withdrawn">Retirado</span>}
                     </div>
                   </td>
-                  {placing?.rooms > 1 && <td>{inRoom ? <span className="slot-chip">Sala {placing.roomOf(team.id)}</span> : '—'}</td>}
-                  {placing && <td>{inRoom ? <span className="slot-chip" title="Lugar fijo en la sala">{placing.slots[team.id]}</span> : '—'}</td>}
+                  {placing?.rooms > 1 && <td>{inRoom ? <span className="slot-chip">{groupLabel(placing.roomOf(team.id), placing.rooms)}</span> : '—'}</td>}
+                  {placing && <td>{inRoom ? <span className="slot-chip" title="Slot fijo del equipo en la sala del juego">{placing.slots[team.id]}</span> : '—'}</td>}
                   {stageCount > 0 && <td><StatusBadge status={phases.get(team.id)?.tone ?? 'pending'}>{phases.get(team.id)?.label ?? '—'}</StatusBadge></td>}
                   <td className="num">{played}</td>
                   <td className="num"><b>{wins}</b></td>
@@ -347,8 +347,8 @@ export default function Teams() {
                           <p className="roster-meta" style={{ margin: 0 }}>
                             {team.institution === 'UNAP' ? 'UNAP' : team.other_institution || 'Otra institución'}
                             {team.professional_school ? ` · ${team.professional_school}` : ''}
-                            {placing?.rooms > 1 && inRoom ? ` · Sala ${placing.roomOf(team.id)}` : ''}
-                            {placing && inRoom ? ` · Lugar en la sala: ${placing.slots[team.id]}` : ''}
+                            {placing?.rooms > 1 && inRoom ? ` · ${groupLabel(placing.roomOf(team.id), placing.rooms)}` : ''}
+                            {placing && inRoom ? ` · Slot ${placing.slots[team.id]}` : ''}
                           </p>
                           {logo && (
                             <button
@@ -384,7 +384,7 @@ export default function Teams() {
         {shown.length === 0 && <p className="empty">{rows.length === 0 ? 'Aún no hay equipos aprobados en este juego.' : 'Ningún equipo sigue en competencia.'}</p>}
       </div>
       <p className="hint" style={{ marginTop: 12 }}>
-        Puntos: 3 por victoria en fase de grupos; en Battle Royale, la suma de puntos por posición y kills de cada sala.
+        Puntos: 3 por victoria en fase de grupos; en Battle Royale, la suma de puntos por posición y kills de cada grupo.
         En llaves de eliminación directa no se otorgan puntos: solo cuentan partidos y victorias. Desempate: victorias, diferencia y kills.
       </p>
       {withdrawing && <WithdrawModal team={withdrawing} onClose={() => setWithdrawing(null)} onDone={load} />}

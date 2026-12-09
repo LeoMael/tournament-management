@@ -79,7 +79,7 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
       if (!Number.isFinite(Number(form.kill_points)) || Number(form.kill_points) < 0) return toast.error('Puntos por kill inválidos.')
       config = { ...config, placement_points: pts, kill_points: Number(form.kill_points) }
       if (gameKey === 'ff') config.br_tiebreak_mode = form.br_tiebreak_mode
-      if (roomSizes.reduce((a, b) => a + b, 0) !== ids.length) return toast.error('Los equipos de las salas no suman el total de equipos.')
+      if (roomSizes.reduce((a, b) => a + b, 0) !== ids.length) return toast.error('Los equipos de los grupos no suman el total de equipos.')
       if (roomSizes.length > 1) { config.rooms = roomSizes.length; config.room_of = distributeBySizes(ids, roomSizes) }
       config.slot_of = resolveSlots(teams, (id) => config.room_of?.[id] ?? 1, {})
       const q = Math.floor(Number(form.qualify_count))
@@ -161,7 +161,7 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
           <div className="nf-cols">
             <div className="nf-col">
               <section className="nf-section">
-                <h3>1 · Salas y equipos por sala</h3>
+                <h3>1 · Grupos y equipos por grupo</h3>
                 <RoomSizesEditor total={teams.length} sizes={roomSizes} onChange={setRoomSizes} />
               </section>
             </div>
@@ -179,7 +179,7 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
             <div className="nf-col">
               <section className="nf-section">
                 <h3>3 · Clasificación (opcional)</h3>
-                <label className="field"><span>{roomSizes.length > 1 ? 'Pasan por sala' : 'Pasan a la siguiente fase'}</span>
+                <label className="field"><span>{roomSizes.length > 1 ? 'Pasan por grupo' : 'Pasan a la siguiente fase'}</span>
                   <input type="number" min="1" max={Math.min(...roomSizes)} placeholder="Ej.: 6" value={form.qualify_count} onChange={(e) => set('qualify_count', e.target.value)} />
                 </label>
                 {Number(form.qualify_count) >= 1 && <p className="hint">Pasarán <b>{roomSizes.reduce((sum, size) => sum + Math.min(size, Number(form.qualify_count)), 0)}</b> equipos en total.</p>}
@@ -512,7 +512,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     const { error: err } = await supabase.from('stages').update({ config }).eq('id', stage.id)
     setBusyMatch(null)
     if (err) return toast.error(err.message)
-    toast.success('Salas guardadas.')
+    toast.success('Grupos guardados.')
     setEditingRooms(false)
     onChanged()
   }
@@ -529,7 +529,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
       const r = await supabase.from('matches').update({ status: done ? 'completed' : 'scheduled' }).eq('id', match.id)
       if (r.error) return toast.error(r.error.message)
     }
-    toast.success(finished ? 'Sala marcada como terminada.' : 'Sala reabierta.')
+    toast.success(finished ? 'Grupo marcado como terminado.' : 'Grupo reabierto.')
     refresh()
   }
   // Cuántos equipos pasan a la siguiente fase (se resalta en la tabla).
@@ -857,7 +857,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
           {stage.type === 'battle_royale' && (
             <>
               <button className="btn" onClick={() => setEditingPoints(true)} type="button">Puntos de esta fase</button>
-              <button className="btn" onClick={() => setEditingRooms(true)} type="button">Salas ({Number(stage.config?.rooms) || 1})</button>
+              <button className="btn" onClick={() => setEditingRooms(true)} type="button">Grupos ({Number(stage.config?.rooms) || 1})</button>
               {stage.game_key === 'ff' && <button className="btn btn--ok" type="button" onClick={() => setShowFfAccess(true)}>Accesos de sala</button>}
               <button className="btn btn--gold" onClick={() => setChoosingChampion(true)} type="button">{stage.config?.champion ? 'Editar podio oficial' : 'Confirmar podio (Top 3)'}</button>
               <button className="btn btn--cta" onClick={() => setContinuingBr(true)} type="button">Continuar fase <span aria-hidden="true">→</span></button>

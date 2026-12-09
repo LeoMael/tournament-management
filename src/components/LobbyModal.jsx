@@ -83,7 +83,7 @@ export default function LobbyModal({ match, matches, stage, teams, results, init
     } catch (error) { toast.error(error.message || 'No se pudo copiar el prompt.'); return false }
   }
   const applyImport = (draft) => {
-    if (busy || !ff || roomDone) return 'Esta sala ya está terminada o no admite cargar el borrador.'
+    if (busy || !ff || roomDone) return 'Este grupo ya está terminado o no admite cargar el borrador.'
     setPlacements((prev) => ({ ...prev, ...draft.placements }))
     setKills((prev) => ({ ...prev, ...draft.kills }))
     setAbsences((prev) => ({ ...prev, ...Object.fromEntries(Object.keys(draft.placements).map((id) => [id, false])) }))
@@ -101,7 +101,7 @@ export default function LobbyModal({ match, matches, stage, teams, results, init
 
   const save = async () => {
     if (busy || importOpen) return
-    if (teams.some((t) => reviewPending[t.id])) return toast.error('Resuelve y confirma los equipos importados pendientes, también en las otras salas.')
+    if (teams.some((t) => reviewPending[t.id])) return toast.error('Resuelve y confirma los equipos importados pendientes, también en los otros grupos.')
     for (const t of teams) {
       if (absences[t.id]) continue
       const p = placements[t.id]
@@ -118,7 +118,7 @@ export default function LobbyModal({ match, matches, stage, teams, results, init
         .map(Number)
       const dupes = roomPlaces.filter((p, i, arr) => arr.indexOf(p) !== i)
       if (dupes.length) {
-        return toast.error(`En la Sala ${r} hay puestos repetidos (${[...new Set(dupes)].sort((a, b) => a - b).join('°, ')}°). Corrige los números antes de guardar.`)
+        return toast.error(`En ${brRoomLabel(stage, r)} hay puestos repetidos (${[...new Set(dupes)].sort((a, b) => a - b).join('°, ')}°). Corrige los números antes de guardar.`)
       }
     }
 
@@ -165,7 +165,7 @@ export default function LobbyModal({ match, matches, stage, teams, results, init
 
   const handleClearRoom = () => {
     const roomTeams = inRoom(tab)
-    if (!window.confirm(`¿Limpiar los puestos y kills de la Sala ${tab}?`)) return
+    if (!window.confirm(`¿Limpiar los puestos y kills de ${brRoomLabel(stage, tab)}?`)) return
     setReviewPending((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !roomTeams.some((t) => t.id === id))))
     setAbsences((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !roomTeams.some((t) => t.id === id))))
     setPlacements((prev) => {
@@ -192,7 +192,7 @@ export default function LobbyModal({ match, matches, stage, teams, results, init
       }
     >
       {rooms > 1 && (
-        <div className="seg" role="tablist" aria-label={ff ? 'Grupos' : 'Salas'} style={{ marginBottom: 12 }}>
+        <div className="seg" role="tablist" aria-label="Grupos" style={{ marginBottom: 12 }}>
           {list.map((r) => {
             const count = inRoom(r).filter((t) => absences[t.id] || placements[t.id] !== '' && placements[t.id] !== null && placements[t.id] !== undefined && Number(placements[t.id]) >= 1).length
             const total = inRoom(r).length

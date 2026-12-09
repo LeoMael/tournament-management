@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Modal } from './ui'
 import { ROOM_SIZE, distributeRooms, resolveSlots, roomsNeeded } from '../lib/bracket'
+import { groupLabel } from '../lib/rooms'
 
 const MAX_ROOMS = 12
 
@@ -68,7 +69,7 @@ export default function RoomsModal({ teams, rooms: initialRooms, roomOf, slotOf,
     reslot(next, rooms === 1 ? {} : slots)
   }
   const draw = () => {
-    if (hasResults && !window.confirm('Sortear vuelve a repartir los equipos entre las salas: las tablas de cada sala cambiarán. ¿Continuar?')) return
+    if (hasResults && !window.confirm('Sortear vuelve a repartir los equipos entre los grupos: las tablas de cada grupo cambiarán. ¿Continuar?')) return
     const next = distributeRooms(teams.map((t) => t.id), rooms)
     setAssign(next)
     reslot(next, {})
@@ -77,48 +78,48 @@ export default function RoomsModal({ teams, rooms: initialRooms, roomOf, slotOf,
   const saveBtn = (
     <button className="btn btn--primary" type="button" disabled={busy || overfull.length > 0 || hasDup}
       onClick={() => onSave(rooms, rooms > 1 ? assign : {}, slots)}>
-      {busy ? 'Guardando…' : 'Guardar salas'}
+      {busy ? 'Guardando…' : 'Guardar grupos'}
     </button>
   )
 
   return (
-    <Modal title="Salas de la fase" onClose={onClose} actions={saveBtn} wide>
-      <p className="hint">Cada sala juega por separado y tiene su propia tabla. Máximo {ROOM_SIZE} equipos por sala. El número de cada equipo es fijo y no depende de su posición.</p>
+    <Modal title="Grupos de la fase" onClose={onClose} actions={saveBtn} wide>
+      <p className="hint">Cada grupo juega por separado y tiene su propia tabla. Máximo {ROOM_SIZE} equipos por grupo. El slot de cada equipo es fijo y no depende de su posición en la tabla.</p>
       <div className="room-bar">
-        <span className="room-bar-label">Salas</span>
-        <span className="lb-kills" role="group" aria-label="Cantidad de salas">
-          <button type="button" aria-label="Menos salas" disabled={rooms <= minRooms} onClick={() => changeRooms(rooms - 1)}>−</button>
+        <span className="room-bar-label">Grupos</span>
+        <span className="lb-kills" role="group" aria-label="Cantidad de grupos">
+          <button type="button" aria-label="Menos grupos" disabled={rooms <= minRooms} onClick={() => changeRooms(rooms - 1)}>−</button>
           <output>{rooms}</output>
-          <button type="button" aria-label="Más salas" disabled={rooms >= MAX_ROOMS} onClick={() => changeRooms(rooms + 1)}>+</button>
+          <button type="button" aria-label="Más grupos" disabled={rooms >= MAX_ROOMS} onClick={() => changeRooms(rooms + 1)}>+</button>
         </span>
         {rooms > 1 && <button className="btn btn--sm" type="button" onClick={draw}>Sortear equipos</button>}
         <button className="btn btn--sm btn--ghost" type="button" onClick={() => setSlots(resolveSlots(teams, (id) => assign[id], slots))}>Recorrer slots</button>
-        {minRooms > 1 && <span className="hint">{teams.length} equipos: mínimo {minRooms} salas.</span>}
+        {minRooms > 1 && <span className="hint">{teams.length} equipos: mínimo {minRooms} grupos.</span>}
       </div>
-      {overfull.length > 0 && <p className="pv-caption pv-caption--warn">La Sala {overfull.join(', ')} tiene más de {ROOM_SIZE} equipos. Mueve equipos a otra sala para guardar.</p>}
-      {hasResults && <p className="pv-caption pv-caption--warn">Ya hay resultados cargados: al mover un equipo de sala, sus puntos pasan a la tabla de su nueva sala.</p>}
+      {overfull.length > 0 && <p className="pv-caption pv-caption--warn">{overfull.map((r) => groupLabel(r, rooms)).join(', ')} tiene más de {ROOM_SIZE} equipos. Mueve equipos a otro grupo para guardar.</p>}
+      {hasResults && <p className="pv-caption pv-caption--warn">Ya hay resultados cargados: al mover un equipo de grupo, sus puntos pasan a la tabla de su nuevo grupo.</p>}
       <div className="room-grid">
         {list.map((r) => (
           <div className="room-col" key={r}>
-            <h4 className={inRoom(r).length > ROOM_SIZE ? 'room-over' : undefined}>Sala {r} · {inRoom(r).length} {inRoom(r).length === 1 ? 'equipo' : 'equipos'}</h4>
+            <h4 className={inRoom(r).length > ROOM_SIZE ? 'room-over' : undefined}>{groupLabel(r, rooms)} · {inRoom(r).length} {inRoom(r).length === 1 ? 'equipo' : 'equipos'}</h4>
             {inRoom(r).map((t) => (
               <label className="room-team" key={t.id}>
                 <span>{t.team_name}</span>
-                <input className={`room-slot ${dupSlot(r, t.id) ? 'room-slot--dup' : ''}`} type="number" min="1" max={ROOM_SIZE} aria-label={`N.º de ${t.team_name} en la sala`} title="Número fijo en la sala"
+                <input className={`room-slot ${dupSlot(r, t.id) ? 'room-slot--dup' : ''}`} type="number" min="1" max={ROOM_SIZE} aria-label={`Slot de ${t.team_name}`} title="Slot fijo del equipo en la sala del juego"
                   value={slots[t.id] ?? ''} onChange={(e) => {
                     const raw = e.target.value
                     const val = raw === '' ? '' : Math.max(1, Math.min(ROOM_SIZE, Number(raw) || 1))
                     setSlots({ ...slots, [t.id]: val })
                   }} />
-                <select value={assign[t.id]} aria-label={`Sala de ${t.team_name}`} onChange={(e) => { const next = { ...assign, [t.id]: Number(e.target.value) }; setAssign(next); const keep = { ...slots }; delete keep[t.id]; reslot(next, keep) }}>
-                  {list.map((n) => <option key={n} value={n}>Sala {n}</option>)}
+                <select value={assign[t.id]} aria-label={`Grupo de ${t.team_name}`} onChange={(e) => { const next = { ...assign, [t.id]: Number(e.target.value) }; setAssign(next); const keep = { ...slots }; delete keep[t.id]; reslot(next, keep) }}>
+                  {list.map((n) => <option key={n} value={n}>{groupLabel(n, rooms)}</option>)}
                 </select>
               </label>
             ))}
           </div>
         ))}
       </div>
-      {hasDup && <p className="pv-caption pv-caption--warn">Hay números repetidos en una sala (en rojo). Cada equipo necesita su propio número.</p>}
+      {hasDup && <p className="pv-caption pv-caption--warn">Hay slots repetidos en un grupo (en rojo). Cada equipo necesita su propio slot.</p>}
     </Modal>
   )
 }

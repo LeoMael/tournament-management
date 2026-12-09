@@ -168,16 +168,16 @@ export default function LobbyBoard({
             type="button"
             className="btn btn--sm btn--ghost text-danger"
             onClick={onClearRoom}
-            title="Borrar puestos y kills de esta sala"
+            title="Borrar puestos y kills de este grupo"
           >
-            Limpiar sala
+            Limpiar grupo
           </button>
         </div>
       </div>
 
       {duplicatePlaces.size > 0 && (
         <div className="tb-warn-banner">
-          <b>Atención:</b> Hay puestos repetidos en esta sala ({[...duplicatePlaces].sort((a, b) => a - b).map((p) => `${p}°`).join(', ')}). Corrige los números antes de guardar.
+          <b>Atención:</b> Hay puestos repetidos en este grupo ({[...duplicatePlaces].sort((a, b) => a - b).map((p) => `${p}°`).join(', ')}). Corrige los números antes de guardar.
         </div>
       )}
 

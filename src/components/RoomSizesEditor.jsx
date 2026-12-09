@@ -1,4 +1,5 @@
 import { ROOM_SIZE, equalSizes, roomsNeeded } from '../lib/bracket'
+import { groupLabel } from '../lib/rooms'
 
 const MAX_ROOMS = 12
 
@@ -14,22 +15,22 @@ export default function RoomSizesEditor({ total, sizes, onChange }) {
   return (
     <div className="rs">
       <div className="room-bar">
-        <span className="room-bar-label">Salas</span>
-        <span className="lb-kills" role="group" aria-label="Cantidad de salas">
-          <button type="button" aria-label="Menos salas" disabled={sizes.length <= minRooms} onClick={() => setRooms(sizes.length - 1)}>−</button>
+        <span className="room-bar-label">Grupos</span>
+        <span className="lb-kills" role="group" aria-label="Cantidad de grupos">
+          <button type="button" aria-label="Menos grupos" disabled={sizes.length <= minRooms} onClick={() => setRooms(sizes.length - 1)}>−</button>
           <output>{sizes.length}</output>
-          <button type="button" aria-label="Más salas" disabled={sizes.length >= Math.min(MAX_ROOMS, total)} onClick={() => setRooms(sizes.length + 1)}>+</button>
+          <button type="button" aria-label="Más grupos" disabled={sizes.length >= Math.min(MAX_ROOMS, total)} onClick={() => setRooms(sizes.length + 1)}>+</button>
         </span>
-        <span className="hint">{total} equipos · máximo {ROOM_SIZE} por sala{minRooms > 1 ? ` · mínimo ${minRooms} salas` : ''}</span>
+        <span className="hint">{total} equipos · máximo {ROOM_SIZE} por grupo{minRooms > 1 ? ` · mínimo ${minRooms} grupos` : ''}</span>
         <button type="button" className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto' }} onClick={() => setRooms(sizes.length)}>Repartir parejo</button>
       </div>
       <div className="rs-grid">
         {sizes.map((size, i) => (
           <div className="rs-room" key={i}>
-            <b>Sala {i + 1}</b>
-            <span className="lb-kills" role="group" aria-label={`Equipos en la sala ${i + 1}`}>
+            <b>{groupLabel(i + 1, sizes.length)}</b>
+            <span className="lb-kills" role="group" aria-label={`Equipos en ${groupLabel(i + 1, sizes.length)}`}>
               <button type="button" aria-label="Menos equipos" disabled={size <= 1} onClick={() => setSize(i, size - 1)}>−</button>
-              <input type="number" min="1" max={ROOM_SIZE} value={size} onChange={(e) => setSize(i, Number(e.target.value) || 1)} aria-label={`Equipos en la sala ${i + 1}`} />
+              <input type="number" min="1" max={ROOM_SIZE} value={size} onChange={(e) => setSize(i, Number(e.target.value) || 1)} aria-label={`Equipos en ${groupLabel(i + 1, sizes.length)}`} />
               <button type="button" aria-label="Más equipos" disabled={size >= ROOM_SIZE} onClick={() => setSize(i, size + 1)}>+</button>
             </span>
             <small>equipos</small>

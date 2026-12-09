@@ -4,7 +4,7 @@ import { useToast } from '../context/ToastContext'
 import { Modal } from './ui'
 import { generateStage } from '../lib/generateStage'
 import { distributeRooms, resolveSlots, roomsNeeded } from '../lib/bracket'
-import { roomOfStage } from '../lib/rooms'
+import { groupLabel, roomOfStage } from '../lib/rooms'
 import { compareBattleRoyale } from '../lib/standings'
 
 // Continuar desde una fase Battle Royale: se tocan los equipos que pasan a una nueva fase Battle Royale con
@@ -47,8 +47,8 @@ export default function ContinueBrModal({ stage, totals, teamName, pending, next
     if (selected.length < 2) return toast.error('Necesitas al menos 2 clasificados.')
     if (pending > 0) return toast.error('Termina todas las partidas antes de definir clasificados.')
     if (hasCutTie && !tiesResolved) return toast.error('Resuelve el empate con una partida adicional y confirma la selección.')
-    if (hasCutTie && selected.length !== preset * rooms) return toast.error(`Selecciona exactamente ${preset} clasificados por sala.`)
-    if (hasCutTie && byRoom.some((r) => r.rows.filter(isOn).length !== preset)) return toast.error(`Selecciona exactamente ${preset} clasificados por sala.`)
+    if (hasCutTie && selected.length !== preset * rooms) return toast.error(`Selecciona exactamente ${preset} clasificados por grupo.`)
+    if (hasCutTie && byRoom.some((r) => r.rows.filter(isOn).length !== preset)) return toast.error(`Selecciona exactamente ${preset} clasificados por grupo.`)
     if (!(n >= 1 && n <= 20)) return toast.error('Cantidad de partidas inválida (1–20).')
     if (stage.game_key === 'ff' && n !== (mode === 'final' ? 3 : 2)) return toast.error('Las bases establecen 2 partidas clasificatorias o 3 en la Gran Final.')
     setBusy(true)
@@ -86,8 +86,8 @@ export default function ContinueBrModal({ stage, totals, teamName, pending, next
   }
 
   const hint = preset > 0
-    ? `Vienen marcados los ${preset} primeros${rooms > 1 ? ' de cada sala' : ' de la tabla'}.`
-    : `Toca a los equipos que pasan a la siguiente fase${rooms > 1 ? ' (de cada sala)' : ''}.`
+    ? `Vienen marcados los ${preset} primeros${rooms > 1 ? ' de cada grupo' : ' de la tabla'}.`
+    : `Toca a los equipos que pasan a la siguiente fase${rooms > 1 ? ' (de cada grupo)' : ''}.`
   return (
     <Modal title={`Continuar desde ${stage.name}`} onClose={onClose} wide={rooms > 1}>
       <div className="form-row">
@@ -106,7 +106,7 @@ export default function ContinueBrModal({ stage, totals, teamName, pending, next
       <div className="qual-groups">
         {byRoom.map(({ room, rows }) => (
           <div className="qual-group" key={room}>
-            {rooms > 1 && <h4>Sala {room}</h4>}
+            {rooms > 1 && <h4>{groupLabel(room, rooms)}</h4>}
             {rows.map((r) => {
               const on = isOn(r)
               return (
