@@ -32,7 +32,7 @@ export default function SoloScheduleForm({ room, busy, onClose, onSave }) {
       </div>
       <p className="hint">Hora del dispositivo: {Intl.DateTimeFormat().resolvedOptions().timeZone}. Puedes cambiar el nombre y las fechas; los precios, premios y participantes se conservan.</p>
       {room.status === 'closed' && <p className="tm-notice">Esta sala seguirá con las inscripciones cerradas. Cambiar el horario no las reabre.</p>}
-      {room.status === 'open' && room.is_paused && <p className="tm-notice">Esta sala seguirá pausada. Después de ajustar el horario, usa «Abrir inscripciones» cuando quieras recibir jugadores.</p>}
+      {room.status === 'open' && room.is_paused && <p className="tm-notice">Esta sala seguirá pausada. Después de ajustar el horario, usa «Reanudar inscripciones» cuando quieras recibir jugadores.</p>}
       <p className="hint">Si ya compartiste el nombre o el horario con los jugadores, avísales del cambio por WhatsApp.</p>
       <ErrorBox error={error} />
       <div className="tm-actions"><button type="button" className="btn" disabled={busy} onClick={onClose}>Volver</button><button type="submit" className="btn btn--primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</button></div>
