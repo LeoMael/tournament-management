@@ -23,7 +23,7 @@ export default function SoloScheduleForm({ room, busy, onClose, onSave }) {
     const problem = await onSave({ room_id: room.id, name: cleanName, scheduled_at: scheduledChanged ? scheduled.toISOString() : room.scheduled_at, closes_at: closesChanged ? closes.toISOString() : room.closes_at })
     if (problem) setError(problem)
   }
-  return <Modal title={`Editar sala · ${room.name}`} onClose={() => !busy && onClose()}>
+  return <Modal title={`Editar nombre y horario · ${room.name}`} onClose={() => !busy && onClose()}>
     <form onSubmit={save}>
       <label className="field">Nombre de la sala<input type="text" required minLength={3} maxLength={100} value={name} disabled={busy} onChange={(event) => setName(event.target.value)} /></label>
       <div className="form-row">

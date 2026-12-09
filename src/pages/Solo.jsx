@@ -21,13 +21,13 @@ import '../tournament-modules.css'
 import '../solo-layout.css'
 
 export function RoomForm({ room, onSave, onClose, busy }) {
-  return <Modal title={room ? 'Editar borrador' : 'Nueva sala Solo'} onClose={onClose}>
+  return <Modal title={room ? (room.status === 'draft' ? 'Editar borrador' : 'Editar sala') : 'Nueva sala Solo'} onClose={onClose}>
     <form onSubmit={(e) => { e.preventDefault(); const data = Object.fromEntries(new FormData(e.currentTarget)); onSave({ ...data, scheduled_at: new Date(data.scheduled_at).toISOString(), closes_at: new Date(data.closes_at).toISOString() }) }}>
       <label className="field">Nombre<input name="name" minLength={3} maxLength={100} required defaultValue={room?.name} /></label>
       <div className="form-row">{[['closes_at', 'Cierre de inscripción'], ['scheduled_at', 'Fecha de partida']].map(([key, label]) => <label className="field" key={key}>{label}<input name={key} type="datetime-local" required defaultValue={toLocalInput(room?.[key])} /></label>)}</div>
       <div className="form-row">{[['capacity', 'Cupo de jugadores', 50, 2, 100, 1], ['entry_price', 'Entrada S/', 0, 0, 10000, .01], ['kill_reward', 'Por kill S/', 0, 0, 10000, .01], ['booyah_reward', 'Bono Booyah S/', 0, 0, 1000000, .01]].map(([key, label, fallback, min, max, step]) => <label className="field" key={key}>{label}<input name={key} type="number" min={min} max={max} step={step} required defaultValue={room?.[key] ?? fallback} /></label>)}</div>
-      <p className="hint">Una inscripción cubre una partida. El ganador recibe sus kills más Booyah. Las condiciones quedan fijas al abrir la sala.</p>
-      <button className="btn btn--primary" disabled={busy}>Guardar borrador</button>
+      <p className="hint">Una inscripción cubre una partida. El ganador recibe sus kills más Booyah. Las condiciones quedan fijas cuando se inscribe el primer jugador.</p>
+      <button className="btn btn--primary" disabled={busy}>{room && room.status !== 'draft' ? 'Guardar cambios' : 'Guardar borrador'}</button>
     </form>
   </Modal>
 }
@@ -199,6 +199,8 @@ export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '
   }
   if (!data) return error ? <ErrorBox error={error} /> : <Spinner />
   const people = data.registrations.filter((p) => p.room_id === room?.id)
+  // Sala abierta sin inscritos activos: aún se pueden corregir todas las condiciones.
+  const fullEdit = room?.status === 'open' && !people.some((p) => ['pending', 'approved'].includes(p.status))
     .sort((a, b) => (a.slot ?? Infinity) - (b.slot ?? Infinity)
       || String(a.created_at).localeCompare(String(b.created_at)) || a.id.localeCompare(b.id))
   const resultById = Object.fromEntries(data.results.map((r) => [r.registration_id, r]))
@@ -315,10 +317,12 @@ export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '
             <div className="solo-room-heading"><h2>{room.name}</h2>{badge(room.status, room.is_paused)}{room.status === 'draft' && room.is_announced && <span className="tm-status tm-status--published">Anuncio visible</span>}<span className="solo-occupancy">{people.filter((p) => ['pending', 'approved'].includes(p.status)).length} / {room.capacity} participantes</span><span className="solo-rates">{money(room.kill_reward)} / kill · + {money(room.booyah_reward)} Booyah</span></div>
             <details className="solo-details" key={room.id}><summary>Detalles de la sala</summary><div className="solo-detail-values"><span>Partida <strong>{dateTime(room.scheduled_at)}</strong></span><span>Cierre <strong>{dateTime(room.closes_at)}</strong></span><span>Entrada <strong>{money(room.entry_price)}</strong></span><span>Por kill <strong>{money(room.kill_reward)}</strong></span><span>Bono Booyah <strong>{money(room.booyah_reward)}</strong></span></div>{<SoloRoomAccess key={room.id} room={room} editionId={data.settings.edition_id} onSaved={setRoomAccess} />}{room.cancellation_reason && <p className="hint">Motivo de cancelación: {room.cancellation_reason}</p>}</details>
             <div className="tm-actions">
-              {admin && room.status === 'draft' && <><button className="btn" disabled={busy} onClick={() => setEditing(room)}>Editar sala</button><button type="button" className="btn" disabled={busy} onClick={() => act('announce', { room_id: room.id, is_announced: !room.is_announced })}>{room.is_announced ? 'Ocultar anuncio' : 'Anunciar sala'}</button><button className="btn btn--primary" disabled={busy} onClick={() => setDialog({ action: 'open', title: 'Abrir inscripciones', text: 'El precio, el cupo y los premios quedarán fijados para esta sala.' })}>Abrir inscripciones</button></>}
+              {admin && room.status === 'draft' && <><button className="btn" disabled={busy} onClick={() => setEditing(room)}>Editar sala</button><button type="button" className="btn" disabled={busy} onClick={() => act('announce', { room_id: room.id, is_announced: !room.is_announced })}>{room.is_announced ? 'Ocultar anuncio' : 'Anunciar sala'}</button><button className="btn btn--primary" disabled={busy} onClick={() => setDialog({ action: 'open', title: 'Abrir inscripciones', text: 'El precio, el cupo y los premios quedarán fijados cuando se inscriba el primer jugador. Mientras no haya inscritos, podrás corregirlos con «Editar sala».' })}>Abrir inscripciones</button></>}
               {admin && room.status === 'open' && <button type="button" className={`btn ${room.is_paused ? 'btn--primary' : ''}`} disabled={busy} onClick={() => setDialog({ action: 'pause', title: room.is_paused ? 'Abrir inscripciones' : 'Pausar inscripciones', text: room.is_paused ? 'La sala volverá a aceptar jugadores si su fecha de cierre aún no ha pasado.' : 'La sala dejará de aceptar nuevos jugadores. Se conservan los inscritos, sus slots, las tarifas y los premios.', extra: { room_id: room.id, is_paused: !room.is_paused } })}>{room.is_paused ? 'Abrir inscripciones' : 'Pausar inscripciones'}</button>}
               {room.status === 'open' && !room.is_paused && !directStart && <button className="btn" disabled={busy} onClick={() => act('close')}>Cerrar inscripciones</button>}
-              {admin && ['open', 'closed'].includes(room.status) && <button type="button" className="btn" disabled={busy} onClick={() => setScheduleRoomId(room.id)}>Editar sala</button>}
+              {admin && ['open', 'closed'].includes(room.status) && (fullEdit
+                ? <button type="button" className="btn" disabled={busy} onClick={() => setEditing(room)}>Editar sala</button>
+                : <button type="button" className="btn" disabled={busy} onClick={() => setScheduleRoomId(room.id)}>Editar nombre y horario</button>)}
               {directStart && ['open', 'closed'].includes(room.status) && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => setDialog({ action: 'start_direct', title: 'Iniciar partida', text: 'Se cerrarán las inscripciones y podrás cargar resultados. Revisa antes todas las solicitudes y los slots. Si falta alguna revisión, la sala conservará su estado actual.', extra: { room_id: room.id } })}>Iniciar partida</button>}
               {!directStart && room.status === 'closed' && <button className="btn btn--primary" disabled={busy} onClick={() => setDialog({ action: 'start', title: 'Iniciar partida' })}>Iniciar partida</button>}
               {room.status === 'playing' && <button className="btn btn--primary" disabled={busy} onClick={() => { if (resultsDirty) { setView('results'); toast.error('Guarda todos los resultados antes de finalizar.'); return } setDialog({ action: 'finish', title: 'Finalizar y fijar ganancias', text: 'Los resultados quedarán bloqueados y se generarán las ganancias pendientes.' }) }}>Finalizar partida</button>}

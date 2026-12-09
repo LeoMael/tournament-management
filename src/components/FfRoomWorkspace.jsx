@@ -131,6 +131,8 @@ export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomI
   const rooms = data.rooms.filter((room) => filter === 'all' || (filter === 'paused' ? room.status === 'open' && room.is_paused : room.status === filter && !(filter === 'open' && room.is_paused)))
   const room = rooms.find((row) => row.id === selected) || rooms[0]
   const people = data.registrations.filter((person) => person.room_id === room?.id)
+  // Sala abierta sin inscritos activos: aún se pueden corregir todas las condiciones.
+  const fullEdit = room?.status === 'open' && !people.some((person) => ['pending', 'approved'].includes(person.status))
   const term = query.trim().toLowerCase()
   const visible = people.filter((person) => [person.nickname_1, person.nickname_2, person.full_name, person.whatsapp, person.prize_yape_phone].some((value) => value?.toLowerCase().includes(term)))
     .sort((a, b) => (a.slot ?? 101) - (b.slot ?? 101) || new Date(a.created_at) - new Date(b.created_at))
@@ -174,11 +176,13 @@ export default function FfRoomWorkspace({ kind, settings, refreshKey, focusRoomI
             {isAdmin && room.status === 'draft' && <>
               <button type="button" className="btn" disabled={busy} onClick={() => setEditing(true)}>Editar sala</button>
               <button type="button" className="btn" disabled={busy} onClick={() => openDialog('announce', room.is_announced ? 'Ocultar anuncio' : 'Anunciar sala', 'Guarda la visibilidad de esta sala para la web pública.', false, { is_announced: !room.is_announced })}>{room.is_announced ? 'Ocultar anuncio' : 'Anunciar sala'}</button>
-              <button type="button" className="btn btn--primary" disabled={busy} onClick={() => openDialog('open', 'Abrir inscripciones', 'El cupo, la entrada y los premios quedarán fijados para esta sala.')}>Abrir inscripciones</button>
+              <button type="button" className="btn btn--primary" disabled={busy} onClick={() => openDialog('open', 'Abrir inscripciones', 'El cupo, la entrada y los premios quedarán fijados cuando se inscriba el primero. Mientras no haya inscritos, podrás corregirlos con «Editar sala».')}>Abrir inscripciones</button>
             </>}
             {isAdmin && room.status === 'open' && <button type="button" className="btn" disabled={busy} onClick={() => openDialog('pause', room.is_paused ? 'Abrir inscripciones' : 'Pausar inscripciones', 'Se conservarán los participantes y sus slots.', false, { is_paused: !room.is_paused })}>{room.is_paused ? 'Abrir inscripciones' : 'Pausar inscripciones'}</button>}
             {room.status === 'open' && !room.is_paused && !directStart && <button type="button" className="btn" disabled={busy} onClick={() => openDialog('close', 'Cerrar inscripciones', 'La sala dejará de recibir inscripciones. Podrás revisar las solicitudes pendientes.')}>Cerrar inscripciones</button>}
-            {isAdmin && ['open', 'closed'].includes(room.status) && <button type="button" className="btn" disabled={busy} onClick={() => setDetails(true)}>Editar sala</button>}
+            {isAdmin && ['open', 'closed'].includes(room.status) && (fullEdit
+              ? <button type="button" className="btn" disabled={busy} onClick={() => setEditing(true)}>Editar sala</button>
+              : <button type="button" className="btn" disabled={busy} onClick={() => setDetails(true)}>Editar nombre y horario</button>)}
             {directStart && ['open', 'closed'].includes(room.status) && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => openDialog('start_direct', 'Iniciar partida', 'Se cerrarán las inscripciones y podrás cargar resultados. Revisa antes todas las solicitudes y los slots. Si falta alguna revisión, la sala conservará su estado actual.')}>Iniciar partida</button>}
             {!directStart && room.status === 'closed' && <button className="btn btn--primary" disabled={busy} onClick={() => openDialog('start', 'Iniciar partida', 'Comprueba que todos los participantes estén revisados y ubicados en sus slots.')}>Iniciar partida</button>}
             {isAdmin && room.status === 'playing' && <button className="btn btn--primary" disabled={busy || resultsDirty} onClick={() => openDialog('finish', 'Finalizar partida', 'Los resultados quedarán fijados y se generarán los pagos. Guarda antes todos los resultados.')}>Finalizar partida</button>}

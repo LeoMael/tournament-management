@@ -195,6 +195,16 @@ try {
     await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
     console.log('PASS post-053', file)
   }
+  await db.exec(`create temporary table fn_before_054 as select p.oid::regprocedure::text sig,pg_get_functiondef(p.oid) def from pg_proc p where p.pronamespace='public'::regnamespace;
+    create temporary table views_before_054 as select viewname,definition from pg_views where schemaname='public'`)
+  await db.exec(fs.readFileSync(root + 'migrations/054_edit_open_ff_rooms_without_registrations.sql', 'utf8'))
+  console.log('OK 054_edit_open_ff_rooms_without_registrations.sql')
+  await db.exec(fs.readFileSync(root + 'tests/edit_open_ff_rooms_without_registrations.sql', 'utf8'))
+  console.log('PASS edit_open_ff_rooms_without_registrations.sql')
+  for (const file of ['ff_room_capacity_visibility.sql', 'start_ff_room_directly.sql', 'team_prize_payments.sql', 'tournament_permissions.sql', 'finish_tournament_edition.sql']) {
+    await db.exec(fs.readFileSync(root + 'tests/' + file, 'utf8'))
+    console.log('PASS post-054', file)
+  }
 } finally {
   await db.close()
 }

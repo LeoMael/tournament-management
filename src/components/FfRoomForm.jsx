@@ -26,7 +26,7 @@ export default function FfRoomForm({ kind, room, prizes = [], busy, onClose, onS
       setError(problem || '')
     } catch (problem) { setError(problem.message) }
   }
-  return <Modal title={`${room ? 'Editar borrador' : 'Nueva sala'} · ${config.label}`} onClose={() => !busy && onClose()}>
+  return <Modal title={`${room ? (room.status === 'draft' ? 'Editar borrador' : 'Editar sala') : 'Nueva sala'} · ${config.label}`} onClose={() => !busy && onClose()}>
     <form onSubmit={submit}>
       <label className="field">Nombre<input required minLength={3} maxLength={100} disabled={busy} value={values.name} onChange={(e) => update('name', e.target.value)} /></label>
       <div className="form-row">{[['closes_at', 'Cierre de inscripción'], ['scheduled_at', 'Fecha de partida']].map(([field, label]) => <label key={field} className="field">{label}<input type="datetime-local" required disabled={busy} value={values[field]} onChange={(e) => update(field, e.target.value)} /></label>)}</div>
@@ -44,9 +44,9 @@ export default function FfRoomForm({ kind, room, prizes = [], busy, onClose, onS
         }} /></label>
         <div className="ff-prize-inputs">{topPrizes.map((value, index) => <label className="field" key={index}>{index + 1}.º puesto (S/)<input type="number" min={0} max={1000000} step="0.01" required disabled={busy} value={value} onChange={(e) => setTopPrizes((previous) => previous.map((amount, i) => i === index ? e.target.value : amount))} /></label>)}</div>
       </>}
-      <p className="hint">Una sala corresponde a una partida. {isDuo ? 'Cada inscripción y slot corresponden a una pareja.' : 'Cada inscripción y slot corresponden a un jugador.'} Revisa el cupo que admite la sala del juego.</p>
+      <p className="hint">Una sala corresponde a una partida. {isDuo ? 'Cada inscripción y slot corresponden a una pareja.' : 'Cada inscripción y slot corresponden a un jugador.'} Revisa el cupo que admite la sala del juego. Las condiciones quedan fijas cuando se inscribe el primero.</p>
       <ErrorBox error={error} />
-      <div className="tm-actions"><button type="button" className="btn" disabled={busy} onClick={onClose}>Volver</button><button className="btn btn--primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar borrador'}</button></div>
+      <div className="tm-actions"><button type="button" className="btn" disabled={busy} onClick={onClose}>Volver</button><button className="btn btn--primary" disabled={busy}>{busy ? 'Guardando…' : room && room.status !== 'draft' ? 'Guardar cambios' : 'Guardar borrador'}</button></div>
     </form>
   </Modal>
 }
