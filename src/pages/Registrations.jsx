@@ -17,6 +17,7 @@ import { useTeamAssignments } from '../lib/useTeamAssignments'
 import { useRegistrations } from '../lib/useRegistrations'
 import { prepareTeamLogoZip, saveLogoDownload, teamLogoFilename } from '../lib/teamLogoExports'
 import { canToggleGuest, isGuestTeam } from '../lib/guestTeam'
+import AdminTeamRegistration from '../components/AdminTeamRegistration'
 import '../components/Registrations.css'
 
 const institutionLabel = (r) => [r.institution === 'UNAP' ? 'UNAP' : r.other_institution ?? 'Otra', r.professional_school].filter(Boolean).join(' · ')
@@ -302,6 +303,8 @@ function Detail({ reg, gamePrice, startRejecting = false, onReview, onClose, onC
 }
 
 export default function Registrations() {
+  const { isAdmin } = useAuth()
+  const [registering, setRegistering] = useState(false)
   const [downloadingLogos, setDownloadingLogos] = useState(false)
   const [logoReport, setLogoReport] = useState('')
   const toast = useToast()
@@ -385,7 +388,7 @@ export default function Registrations() {
   return (
     <section className="registrations-page" aria-label="Equipos inscritos">
       <PageHeader eyebrow="Inscripciones" title="Equipos inscritos" subtitle={`${visible.length} de ${rows.length} equipos`}
-        actions={<div className="row-actions"><button className="btn" type="button" disabled={!visible.length || downloadingLogos} onClick={exportLogos} title="Descargar los logos de los equipos visibles, separados por juego">{downloadingLogos ? 'Preparando ZIP…' : 'Descargar logos ZIP'}</button><button className="btn" onClick={exportCsv} type="button" disabled={!visible.length}>Exportar CSV</button></div>} />
+        actions={<div className="row-actions"><button className="btn" type="button" disabled={!visible.length || downloadingLogos} onClick={exportLogos} title="Descargar los logos de los equipos visibles, separados por juego">{downloadingLogos ? 'Preparando ZIP…' : 'Descargar logos ZIP'}</button><button className="btn" onClick={exportCsv} type="button" disabled={!visible.length}>Exportar CSV</button>{isAdmin && <button className="btn btn--primary" type="button" onClick={() => setRegistering(true)} title="Inscribe un equipo desde el panel, sin fecha límite. Entra ya aprobado.">Inscribir equipo</button>}</div>} />
       {logoReport && <p className="hint" role="status">{logoReport}</p>}
       {error && <div><ErrorBox error={`No se pudo actualizar la lista: ${error}. Se conservan los últimos datos cargados.`} /><button type="button" className="btn btn--sm" onClick={load}>Reintentar</button></div>}
       {assignments.error && <div><ErrorBox error={assignments.error} /><button type="button" className="btn btn--sm" onClick={assignments.refresh}>Reintentar asignaciones</button></div>}
@@ -449,6 +452,7 @@ export default function Registrations() {
         </table>
         {visible.length === 0 && <p className="empty">No hay inscripciones con esos filtros.</p>}
       </div>
+      {registering && <AdminTeamRegistration onClose={() => setRegistering(false)} onCreated={load} />}
       {selected && <Detail key={`${selected.reg.id}-${selected.reject ? 'r' : 'v'}`} reg={selected.reg} gamePrice={gamePrices[selected.reg.game_key]} startRejecting={Boolean(selected.reject)} onReview={review} onClose={() => setSelected(null)} onChanged={load} whatsappTarget={whatsappTarget} />}
     </section>
   )

@@ -209,6 +209,8 @@ try {
   console.log('PASS team_roster_add_and_logo.sql')
   await db.exec(fs.readFileSync(root + 'tests/guest_team.sql', 'utf8'))
   console.log('PASS guest_team.sql')
+  await db.exec(fs.readFileSync(root + 'tests/admin_team_registration.sql', 'utf8'))
+  console.log('PASS admin_team_registration.sql')
 } finally {
   await db.close()
 }
