@@ -2,6 +2,7 @@ import { teamWhatsappError, teamWhatsappValue, validPeruPhone, normalizePeruPhon
 
 // Inscripción de un equipo desde el panel (admin): mismas reglas de datos que la web pública,
 // pero sin fecha límite. El equipo entra ya aprobado. Un «equipo invitado» queda en S/ 0.00.
+// Desde el panel los jugadores son opcionales: los que falten se agregan luego en el roster.
 
 const chars = (value) => [...value].length
 const hasControl = (value) => [...value].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)
@@ -32,7 +33,6 @@ export function buildAdminTeam({ game, form, now = Date.now() }) {
   if (!validPeruPhone(yape)) throw new Error('El Yape para premios debe ser un número de Perú de 9 dígitos.')
   const nicknames = (form.players ?? []).map(cleanText)
   for (let i = 0; i < nicknames.length; i++) {
-    if (i < starters && !nicknames[i]) throw new Error(`Escribe el nickname del ${playerRole(i, starters).toLowerCase()}.`)
     if (chars(nicknames[i]) > 50) throw new Error(`El nickname del ${playerRole(i, starters).toLowerCase()} supera los 50 caracteres.`)
   }
   const institutionText = cleanText(form.institution)

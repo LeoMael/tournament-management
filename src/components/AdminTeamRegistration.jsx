@@ -75,8 +75,10 @@ export default function AdminTeamRegistration({ onClose, onCreated }) {
       }).select('id').single()
       if (problem) throw problem
       createdId = saved.id
-      const { error: playersProblem } = await supabase.from('players').insert(data.players.map((p) => ({ ...p, registration_id: createdId })))
-      if (playersProblem) throw playersProblem
+      if (data.players.length) {
+        const { error: playersProblem } = await supabase.from('players').insert(data.players.map((p) => ({ ...p, registration_id: createdId })))
+        if (playersProblem) throw playersProblem
+      }
       toast.success(`${data.registration.team_name} inscrito y aprobado${form.guest ? ' como equipo invitado' : ''}.`)
       onCreated()
       onClose()
@@ -124,7 +126,7 @@ export default function AdminTeamRegistration({ onClose, onCreated }) {
 
             <h3 style={{ fontSize: '.9rem', margin: '1rem 0 .5rem' }}>Jugadores</h3>
             <div className="grid grid--2">
-              {form.players.map((nickname, i) => <label className="field" key={i}><span>{playerRole(i, starters)}{i < starters ? ' *' : ' (opcional)'}</span>
+              {form.players.map((nickname, i) => <label className="field" key={i}><span>{playerRole(i, starters)} (opcional)</span>
                 <input value={nickname} maxLength={100} placeholder="Nickname exacto del juego" disabled={busy}
                   onChange={(e) => setForm((old) => ({ ...old, players: old.players.map((p, j) => (j === i ? e.target.value : p)) }))} /></label>)}
             </div>

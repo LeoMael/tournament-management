@@ -45,7 +45,9 @@ test('pide los datos obligatorios con mensajes claros', () => {
   assert.throws(() => buildAdminTeam({ game: ff, form: { ...form, teamName: 'AB' } }), /3 a 40/)
   assert.throws(() => buildAdminTeam({ game: ff, form: { ...form, captainName: '' } }), /capitán o titular/)
   assert.throws(() => buildAdminTeam({ game: ff, form: { ...form, whatsapp: '123' } }), /9 dígitos/)
-  assert.throws(() => buildAdminTeam({ game: ff, form: { ...form, players: ['Uno', '', 'Tres', 'Cuatro', ''] } }), /titular 2/)
+  const partial = buildAdminTeam({ game: ff, form: { ...form, players: ['Uno', '', 'Tres', '', ''] } }).players
+  assert.deepEqual(partial.map((p) => [p.slot, p.is_substitute]), [[1, false], [3, false]])
+  assert.equal(buildAdminTeam({ game: ff, form: { ...form, players: ['', '', '', '', ''] } }).players.length, 0)
   assert.throws(() => buildAdminTeam({ game: ff, form: { ...form, players: ['Uno', 'Dos', 'Tres', 'x'.repeat(51), ''] } }), /50 caracteres/)
   assert.throws(() => buildAdminTeam({ game: ff, form: { ...form, captainName: 'Ana <b>' } }), /no permitidos/)
   assert.doesNotThrow(() => buildAdminTeam({ game: ff, form: { ...form, teamName: 'Team <3' } }))
