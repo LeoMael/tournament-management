@@ -6,6 +6,15 @@ import { resolveSlots } from '../lib/bracket'
 import { brRoomLabel, roomOfStage, roomState, STATE_LABEL } from '../lib/rooms'
 import { squadAiPrompt } from '../lib/squadResultImport'
 import BrGroupNavigation from './BrGroupNavigation'
+import { prepareTeamLogoZip, safeZipName, saveLogoDownload } from '../lib/teamLogoExports'
+import { publicUrl } from '../lib/storage'
+import defaultTeamLogo from '../assets/default-team-logo.png'
+
+const fetchBlob = async (url) => {
+  const response = await fetch(url, { signal: AbortSignal.timeout(20000) })
+  if (!response.ok) throw new Error('Logo no disponible')
+  return response.blob()
+}
 
 // Cada grupo reúne su tabla acumulada y sus partidas; conserva los IDs de sala.
 export default function BrStageBody({ stage, matches, results, teams, teamName, busy, onAddLobby, onDeleteLobby, onSetQualify, onOpenLobby, onSetRoomFinished }) {
@@ -19,6 +28,29 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
 
   const toast = useToast()
   const [copiedAi, setCopiedAi] = useState(false)
+  const [downloadingLogos, setDownloadingLogos] = useState(false)
+
+  // ZIP con los logos de un grupo; los equipos sin logo usan el logo de Ragnarok.
+  const downloadGroupLogos = async (room) => {
+    if (downloadingLogos) return
+    const groupTeams = teams.filter((t) => roomOf(t.id) === room).sort((a, b) => (slots[a.id] ?? 999) - (slots[b.id] ?? 999))
+    if (!groupTeams.length) return toast.error('No hay equipos en este grupo.')
+    const name = brRoomLabel(stage, room)
+    setDownloadingLogos(true)
+    try {
+      const result = await prepareTeamLogoZip(groupTeams, (team) => fetchBlob(publicUrl('team-logos', team.logo_path)), {
+        folder: name, fallbackLogo: () => fetchBlob(defaultTeamLogo), note: `Logos de ${name} · ${stage.name}.`,
+      })
+      if (!result.bytes) return toast.error('No se pudo preparar ningún logo de este grupo.')
+      saveLogoDownload(new Blob([result.bytes], { type: 'application/zip' }), `logos-${safeZipName(stage.name, 'fase')}-${safeZipName(name)}.zip`)
+      const missing = groupTeams.length - result.included - result.defaulted.length
+      toast.success(`${result.included} logos descargados${result.defaulted.length ? ` · ${result.defaulted.length} con el logo de Ragnarok` : ''}${missing ? ` · ${missing} no se pudieron incluir (ver Resumen.txt)` : ''}.`)
+    } catch (problem) {
+      toast.error(problem.message || 'No se pudo preparar el ZIP de logos.')
+    } finally {
+      setDownloadingLogos(false)
+    }
+  }
 
   const copyRoomForAi = async (room, match) => {
     if (!match) return toast.error('Crea las partidas de esta fase antes de copiar el prompt.')
@@ -83,6 +115,8 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
         <div className="foot-actions" style={{ marginBottom: 12 }}>
           <span className="hint">Un solo prompt para todas las partidas de este grupo. En la IA indica «Partida 1», «Partida 2», etc.</span>
           <button className="btn btn--sm btn--ai" type="button" disabled={busy || !matches.length} onClick={() => copyRoomForAi(view.room, matches[0])}>Copiar para IA</button>
+          <button className="btn btn--sm" type="button" disabled={downloadingLogos || !rows.length} onClick={() => downloadGroupLogos(view.room)}
+            title="Descarga en un ZIP los logos de los equipos de este grupo. Los equipos sin logo llevan el logo de Ragnarok.">{downloadingLogos ? 'Preparando ZIP…' : `Descargar logos${rooms > 1 ? ` · ${label(view.room)}` : ''}`}</button>
         </div>
         <div className="table-wrap"><table>
           <thead><tr><th title="Posición en la tabla">Pos.</th><th title="Slot fijo del equipo en la sala del juego">Slot</th><th>Equipo</th><th className="num">PJ</th><th className="num" title="Booyahs">Booyah</th><th className="num">Kills</th><th className="num">Pts</th></tr></thead>

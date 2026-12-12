@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { logoZip, prepareTeamLogoZip, teamLogoFilename } from '../src/lib/teamLogoExports.js'
+import { logoZip, prepareTeamLogoZip, safeZipName, teamLogoFilename } from '../src/lib/teamLogoExports.js'
 
 // Lee entradas STORE del ZIP y comprueba su directorio, sin depender de la UI.
 function unzip(bytes) {
@@ -58,4 +58,34 @@ test('CRC32 y directorio permiten abrir los bytes sin pérdida', () => {
   const bytes = logoZip([{ name: 'test.txt', bytes: new TextEncoder().encode('123456789') }])
   assert.equal(new DataView(bytes.buffer).getUint32(14, true), 0xcbf43926)
   assert.equal(new TextDecoder().decode(unzip(bytes).get('test.txt')), '123456789')
+})
+
+test('ZIP por grupo usa la carpeta del grupo y el logo de Ragnarok para equipos sin logo o con logo caído', async () => {
+  const fallback = Uint8Array.of(137, 80, 78, 71, 1, 2, 3)
+  const teams = [ff, { ...ff, team_name: 'Sin logo', logo_path: null }, { ...ff, team_name: 'Caido', logo_path: 'missing.png' }]
+  let fallbackLoads = 0
+  const result = await prepareTeamLogoZip(teams, async (team) => {
+    if (team.logo_path === 'missing.png') throw new Error('404')
+    return new Blob([original], { type: 'image/png' })
+  }, { folder: 'Grupo Norte / A', fallbackLogo: async () => { fallbackLoads++; return new Blob([fallback], { type: 'image/png' }) }, note: 'Logos de Grupo Norte.' })
+  assert.equal(result.included, 1)
+  assert.equal(result.defaulted.length, 2)
+  assert.equal(fallbackLoads, 1)
+  const files = unzip(result.bytes)
+  assert.deepEqual(files.get('Grupo-Norte-A/FF_Peña-Equipo.png'), original)
+  assert.deepEqual(files.get('Grupo-Norte-A/FF_Sin-logo.png'), fallback)
+  assert.deepEqual(files.get('Grupo-Norte-A/FF_Caido.png'), fallback)
+  const report = new TextDecoder().decode(files.get('Resumen.txt'))
+  assert.ok(report.includes('logo predeterminado de Ragnarok: 2') && report.includes('Logos de Grupo Norte.'))
+})
+
+test('si ningún equipo tiene logo igual arma el ZIP con el logo de Ragnarok; sin él no inventa archivos', async () => {
+  const onlyDefault = await prepareTeamLogoZip([{ ...ff, logo_path: null }], () => { throw new Error('No debe consultar') },
+    { folder: 'General', fallbackLogo: async () => new Blob([original], { type: 'image/png' }) })
+  assert.deepEqual([...unzip(onlyDefault.bytes).keys()], ['General/FF_Peña-Equipo.png', 'Resumen.txt'])
+  const brokenDefault = await prepareTeamLogoZip([{ ...ff, logo_path: null }], () => null,
+    { folder: 'General', fallbackLogo: async () => new Blob(['<html>'], { type: 'text/html' }) })
+  assert.equal(brokenDefault.bytes, null)
+  assert.equal(safeZipName('../../:?'), '....')
+  assert.equal(safeZipName('   '), 'Grupo')
 })

@@ -996,7 +996,7 @@ export default function Format() {
   const load = useCallback(async () => {
     const [s, t] = await Promise.all([
       supabase.from('stages').select('*').order('position').order('created_at'),
-      supabase.from('registrations').select('id, game_key, team_name, status, edition_id, captain_name, captain_whatsapp'),
+      supabase.from('registrations').select('id, game_key, team_name, status, edition_id, captain_name, captain_whatsapp, logo_path'),
     ])
     if (s.error || t.error) return setError((s.error || t.error).message)
     setStages(s.data)
