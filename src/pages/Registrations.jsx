@@ -1,14 +1,14 @@
 import WhatsAppLink from '../components/WhatsAppLink'
 import { useWhatsAppTarget } from '../lib/whatsappPreference'
 import { Link } from 'react-router-dom'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { ErrorBox, Modal, PageHeader, Spinner, StatusBadge } from '../components/ui'
 import { dateTime, GAME_LABEL, money, STATUS_LABEL, whatsappUrl } from '../lib/format'
 import { downloadCsv } from '../lib/csv'
-import { publicUrl, removeFile, signedReceiptUrl } from '../lib/storage'
+import { publicUrl, removeFile, signedReceiptUrl, uploadFile } from '../lib/storage'
 import TeamConfirmationButton from '../components/TeamConfirmationButton'
 import TeamListVisibility from '../components/TeamListVisibility'
 import TeamRoster from '../components/TeamRoster'
@@ -65,7 +65,10 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
   const [edit, setEdit] = useState({ team_name: reg.team_name, captain_name: reg.captain_name, captain_whatsapp: reg.captain_whatsapp, prize_yape_phone: reg.prize_yape_phone ?? '' })
   const isPdf = reg.receipt_path?.endsWith('.pdf')
   const individualPayments = reg.registration_origin === 'individual'
-  const logo = publicUrl('team-logos', reg.logo_path)
+  // El logo se guarda aquí para mostrar al instante el que se agregue o cambie.
+  const [logoPath, setLogoPath] = useState(reg.logo_path)
+  const logo = publicUrl('team-logos', logoPath)
+  const logoInput = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -123,6 +126,33 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
     catch { toast.error('No se pudo copiar. Selecciona el número para copiarlo manualmente.') }
   }
 
+  // Sube el nuevo logo, lo asigna al equipo y recién entonces borra el anterior.
+  const changeLogo = async (event) => {
+    const input = event.target, file = input.files?.[0]
+    input.value = ''
+    if (!file || busy || !isAdmin) return
+    if (logoPath && !window.confirm(`¿Reemplazar el logo actual de "${reg.team_name}"?`)) return
+    setBusy(true)
+    let uploaded = null
+    try {
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw new Error('Formato no permitido (PNG, JPG o WEBP).')
+      uploaded = await uploadFile('team-logos', file)
+      let query = supabase.from('registrations').update({ logo_path: uploaded }).eq('id', reg.id)
+      query = logoPath ? query.eq('logo_path', logoPath) : query.is('logo_path', null)
+      const { data, error } = await query.select('id, logo_path').maybeSingle()
+      if (error) throw new Error(error.message)
+      if (!data) throw new Error('El logo de este equipo cambió mientras tanto. Cierra y vuelve a abrir el equipo.')
+      const previous = logoPath
+      setLogoPath(data.logo_path); uploaded = null
+      if (previous) await removeFile('team-logos', previous)
+      toast.success(previous ? 'Logo cambiado.' : 'Logo agregado.')
+      onChanged()
+    } catch (problem) {
+      if (uploaded) await removeFile('team-logos', uploaded)
+      toast.error(problem.message || 'No se pudo guardar el logo.')
+    } finally { setBusy(false) }
+  }
+
   const downloadLogo = async () => {
     if (!logo || downloadingLogo) return
     setDownloadingLogo(true)
@@ -141,7 +171,7 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
     setBusy(true)
     const { error } = await supabase.from('registrations').delete().eq('id', reg.id)
     if (error) { setBusy(false); return toast.error(error.message) }
-    await Promise.all([removeFile('receipts', reg.receipt_path), removeFile('team-logos', reg.logo_path)])
+    await Promise.all([removeFile('receipts', reg.receipt_path), removeFile('team-logos', logoPath)])
     setBusy(false)
     toast.success('Inscripción eliminada.')
     onChanged()
@@ -174,6 +204,10 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
         {logo && <img src={logo} alt="" className="logo-thumb" />}
         {logo && <button className="btn btn--sm" type="button" disabled={busy || downloadingLogo} onClick={downloadLogo}>{downloadingLogo ? 'Descargando…' : 'Descargar logo'}</button>}
         {!logo && <small className="hint">Sin logo registrado</small>}
+        {isAdmin && !individualPayments && <>
+          <button className="btn btn--sm" type="button" disabled={busy} onClick={() => logoInput.current?.click()}>{logo ? 'Cambiar logo' : 'Agregar logo'}</button>
+          <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={changeLogo} />
+        </>}
         <span className={`tag tag--${reg.game_key}`}>{GAME_LABEL[reg.game_key]}</span>
         <StatusBadge status={reg.status} />
         <strong>{money(reg.amount_due)}</strong>

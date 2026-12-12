@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { ErrorBox, Spinner } from './ui'
+import { cleanNickname, newPlayerId, nextRosterSlot } from '../lib/teamRosterAdd'
 
 export default function TeamRoster({ registration, players, canEdit, busy, onBusyChange, onPlayersChange, onChanged }) {
   const toast = useToast()
@@ -11,6 +12,41 @@ export default function TeamRoster({ registration, players, canEdit, busy, onBus
   const hasServer = players?.some((p) => p.server_id)
   const editable = canEdit && registration.registration_origin !== 'individual'
   const editMode = editing && editable
+  // Cupos del juego (titulares + suplentes) para saber si se puede agregar a alguien.
+  const [format, setFormat] = useState(null)
+  const [adding, setAdding] = useState(false)
+  const [newNickname, setNewNickname] = useState('')
+  useEffect(() => {
+    if (!editable) return undefined
+    let active = true
+    supabase.from('games').select('starters, substitutes').eq('key', registration.game_key).maybeSingle()
+      .then(({ data }) => { if (active && data) setFormat(data) })
+    return () => { active = false }
+  }, [editable, registration.game_key])
+  const freeSlot = format && players ? nextRosterSlot(players, format.starters, format.substitutes) : null
+  const newIsSubstitute = freeSlot !== null && freeSlot > Number(format?.starters)
+
+  const addPlayer = async () => {
+    if (!editable || busy || freeSlot === null) return
+    const nickname = cleanNickname(newNickname)
+    if ([...nickname].length < 1 || [...nickname].length > 50) {
+      setError('El nickname debe tener de 1 a 50 caracteres. Conserva los símbolos del juego.')
+      return
+    }
+    onBusyChange(true); setError('')
+    try {
+      const { data, error: problem } = await supabase.from('players').insert({
+        registration_id: registration.id, game_key: registration.game_key, slot: freeSlot,
+        is_substitute: newIsSubstitute, nickname, game_player_id: newPlayerId(players, freeSlot),
+      }).select('*').single()
+      if (problem) throw new Error(problem.code === '23505' ? 'Ese lugar del roster acaba de ocuparse. Cierra y vuelve a abrir el equipo.' : problem.message)
+      onPlayersChange([...players, data].sort((a, b) => a.slot - b.slot))
+      setAdding(false); setNewNickname('')
+      toast.success(`${data.is_substitute ? 'Suplente' : 'Integrante'} agregado.`)
+      onChanged()
+    } catch (problem) { setError(problem.message) }
+    finally { onBusyChange(false) }
+  }
 
   const save = async (player) => {
     if (!editable || busy) return
@@ -44,7 +80,16 @@ export default function TeamRoster({ registration, players, canEdit, busy, onBus
       {editable && players?.length > 0 && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => {
         setEditing(!editing); setDrafts({}); setError('')
       }}>{editing ? 'Terminar edición' : 'Editar nicknames'}</button>}
+      {editable && freeSlot !== null && !adding && <button type="button" className="btn btn--sm" disabled={busy} onClick={() => {
+        setAdding(true); setNewNickname(''); setError('')
+      }}>{newIsSubstitute ? 'Agregar suplente' : 'Agregar integrante'}</button>}
     </div>
+    {adding && editable && freeSlot !== null && <form className="row-actions" style={{ marginBottom: '.5rem' }} onSubmit={(event) => { event.preventDefault(); void addPlayer() }}>
+      <input aria-label="Nickname del nuevo integrante" placeholder="Nickname exacto del juego" value={newNickname} maxLength={100} disabled={busy} autoFocus onChange={(event) => setNewNickname(event.target.value)} />
+      <button className="btn btn--sm btn--primary" type="submit" disabled={busy || !cleanNickname(newNickname)}>Guardar</button>
+      <button className="btn btn--sm" type="button" disabled={busy} onClick={() => { setAdding(false); setNewNickname(''); setError('') }}>Cancelar</button>
+      <small className="hint">Se agregará como {newIsSubstitute ? 'Suplente' : 'Titular'} en el lugar {freeSlot}. El ID se genera solo, como en la inscripción.</small>
+    </form>}
     {editMode && <p className="hint">Escribe el nickname exacto del juego y guarda cada jugador. Los cambios sin guardar se descartan al terminar.</p>}
     <ErrorBox error={error} />
     {!players ? <Spinner /> : <div className="table-wrap"><table>
