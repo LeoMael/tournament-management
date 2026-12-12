@@ -207,6 +207,8 @@ try {
   }
   await db.exec(fs.readFileSync(root + 'tests/team_roster_add_and_logo.sql', 'utf8'))
   console.log('PASS team_roster_add_and_logo.sql')
+  await db.exec(fs.readFileSync(root + 'tests/guest_team.sql', 'utf8'))
+  console.log('PASS guest_team.sql')
 } finally {
   await db.close()
 }

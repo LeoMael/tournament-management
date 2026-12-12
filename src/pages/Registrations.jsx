@@ -16,6 +16,7 @@ import TeamAssignmentButton from '../components/TeamAssignmentButton'
 import { useTeamAssignments } from '../lib/useTeamAssignments'
 import { useRegistrations } from '../lib/useRegistrations'
 import { prepareTeamLogoZip, saveLogoDownload, teamLogoFilename } from '../lib/teamLogoExports'
+import { canToggleGuest, isGuestTeam } from '../lib/guestTeam'
 import '../components/Registrations.css'
 
 const institutionLabel = (r) => [r.institution === 'UNAP' ? 'UNAP' : r.other_institution ?? 'Otra', r.professional_school].filter(Boolean).join(' · ')
@@ -49,7 +50,7 @@ function useReview(onChanged) {
   }, [user, toast, onChanged])
 }
 
-function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, whatsappTarget = 'web' }) {
+function Detail({ reg, gamePrice, startRejecting = false, onReview, onClose, onChanged, whatsappTarget = 'web' }) {
   const toast = useToast()
   const { isAdmin } = useAuth()
   const [players, setPlayers] = useState(null)
@@ -69,6 +70,9 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
   const [logoPath, setLogoPath] = useState(reg.logo_path)
   const logo = publicUrl('team-logos', logoPath)
   const logoInput = useRef(null)
+  // Equipo invitado: entra gratis (monto S/ 0.00) y no suma a la recaudación ni al balance.
+  const [amountDue, setAmountDue] = useState(reg.amount_due)
+  const guest = isGuestTeam({ ...reg, amount_due: amountDue }, gamePrice)
 
   useEffect(() => {
     let active = true
@@ -153,6 +157,26 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
     } finally { setBusy(false) }
   }
 
+  const toggleGuest = async () => {
+    if (busy || !isAdmin || !canToggleGuest(reg, gamePrice)) return
+    const next = guest ? Number(gamePrice) : 0
+    const question = guest
+      ? `¿Quitar el beneficio de equipo invitado a "${reg.team_name}"? Su monto volverá a ${money(next)} (tarifa actual de ${GAME_LABEL[reg.game_key]}) y se sumará a la recaudación.`
+      : `¿Marcar a "${reg.team_name}" como equipo invitado? Entrará gratis: su monto quedará en S/ 0.00 y no se sumará a la recaudación ni al balance.`
+    if (!window.confirm(question)) return
+    setBusy(true)
+    try {
+      const { data, error } = await supabase.from('registrations').update({ amount_due: next })
+        .eq('id', reg.id).eq('amount_due', amountDue).select('id, amount_due').maybeSingle()
+      if (error) throw new Error(error.message)
+      if (!data) throw new Error('El monto de este equipo cambió mientras tanto. Cierra y vuelve a abrir el equipo.')
+      setAmountDue(data.amount_due)
+      toast.success(guest ? 'El equipo ya no es invitado.' : 'Equipo marcado como invitado.')
+      onChanged()
+    } catch (problem) { toast.error(problem.message || 'No se pudo actualizar el equipo.') }
+    finally { setBusy(false) }
+  }
+
   const downloadLogo = async () => {
     if (!logo || downloadingLogo) return
     setDownloadingLogo(true)
@@ -210,7 +234,10 @@ function Detail({ reg, startRejecting = false, onReview, onClose, onChanged, wha
         </>}
         <span className={`tag tag--${reg.game_key}`}>{GAME_LABEL[reg.game_key]}</span>
         <StatusBadge status={reg.status} />
-        <strong>{money(reg.amount_due)}</strong>
+        {guest && <span className="tag tag--guest">Invitado · sin pago</span>}
+        <strong>{money(amountDue)}</strong>
+        {isAdmin && canToggleGuest(reg, gamePrice) && <button className="btn btn--sm" type="button" disabled={busy} onClick={toggleGuest}
+          title={guest ? 'Vuelve a cobrar la tarifa actual del juego' : 'Entra gratis: monto S/ 0.00, no suma a la recaudación ni al balance'}>{guest ? 'Quitar invitado' : 'Marcar como invitado'}</button>}
       </div>
 
       {editing ? (
@@ -281,6 +308,15 @@ export default function Registrations() {
   const [selected, setSelected] = useState(null)
   const [filters, setFilters] = useState({ game: '', status: '', q: '' })
   const [busyId, setBusyId] = useState(null)
+  // Tarifa de cada juego, para reconocer a los equipos invitados (monto S/ 0.00).
+  const [gamePrices, setGamePrices] = useState({})
+  useEffect(() => {
+    let active = true
+    supabase.from('games').select('key, price').then(({ data }) => {
+      if (active && data) setGamePrices(Object.fromEntries(data.map((g) => [g.key, Number(g.price)])))
+    })
+    return () => { active = false }
+  }, [])
   const [whatsappTarget, changeWhatsAppTarget] = useWhatsAppTarget()
   const { rows, error, refresh: load } = useRegistrations(Boolean(selected) || busyId !== null)
   const assignments = useTeamAssignments(rows?.[0]?.edition_id)
@@ -396,7 +432,7 @@ export default function Registrations() {
                   <td className="registration-game"><span className={`tag tag--${r.game_key}`}>{GAME_LABEL[r.game_key]}</span></td>
                   <td className="col-captain" data-label="Nombre registrado">{r.captain_name}</td>
                   <td className="registration-status"><StatusBadge status={r.status} /></td>
-                  <td className="num registration-amount" data-label="Monto">{money(r.amount_due)}</td>
+                  <td className="num registration-amount" data-label="Monto">{money(r.amount_due)}{isGuestTeam(r, gamePrices[r.game_key]) && <> <span className="tag tag--guest">Invitado</span></>}</td>
                   <td className="registration-date" data-label="Inscrito">{shortDate(r.created_at)}</td>
                   <td className="registration-actions">
                     <div className="row-actions row-actions--end">
@@ -413,7 +449,7 @@ export default function Registrations() {
         </table>
         {visible.length === 0 && <p className="empty">No hay inscripciones con esos filtros.</p>}
       </div>
-      {selected && <Detail key={`${selected.reg.id}-${selected.reject ? 'r' : 'v'}`} reg={selected.reg} startRejecting={Boolean(selected.reject)} onReview={review} onClose={() => setSelected(null)} onChanged={load} whatsappTarget={whatsappTarget} />}
+      {selected && <Detail key={`${selected.reg.id}-${selected.reject ? 'r' : 'v'}`} reg={selected.reg} gamePrice={gamePrices[selected.reg.game_key]} startRejecting={Boolean(selected.reject)} onReview={review} onClose={() => setSelected(null)} onChanged={load} whatsappTarget={whatsappTarget} />}
     </section>
   )
 }

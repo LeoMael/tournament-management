@@ -194,6 +194,7 @@ tbody tr:hover td { background: var(--surface-2); }
 .tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 7px; font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .04em; background: var(--surface-3); color: var(--text); }
 .tag::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--faint); }
 .tag--mlbb::before { background: #7c6cff; } .tag--ff::before { background: #f59e0b; }
+.tag--guest { color: #86efac; } .tag--guest::before { background: #22c55e; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); display: inline-block; flex: none; }
 .dot--on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 
