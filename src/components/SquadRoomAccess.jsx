@@ -3,7 +3,6 @@ import WhatsAppTargetPicker from './WhatsAppTargetPicker'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
-import TeamConfirmationButton from './TeamConfirmationButton'
 import { squadAccessLink } from '../lib/squadWhatsApp'
 import { brRoomLabel } from '../lib/rooms'
 import './SquadRoomAccess.css'
@@ -72,9 +71,9 @@ export default function SquadRoomAccess({ stage, match, room, teams, slots, clos
     {closed && <p className="hint">Sala terminada: el acceso se conserva para consulta, sin nuevos envíos.</p>}
     {loading && <p className="hint">Cargando acceso y capitanes…</p>}
     {error && <p role="alert" className="error-box">{error}</p>}
-    <div className="table-wrap ff-access-table"><table><thead><tr><th>Slot / equipo</th><th>Capitán</th><th>Confirmación</th><th>Acceso</th></tr></thead><tbody>{[...captains].sort((a, b) => slots[a.id] - slots[b.id]).map((team) => {
+    <div className="table-wrap ff-access-table"><table><thead><tr><th>Slot / equipo</th><th>Capitán</th><th>Acceso</th></tr></thead><tbody>{[...captains].sort((a, b) => slots[a.id] - slots[b.id]).map((team) => {
       const href = !dirty && !error ? squadAccessLink({ stage, match, room, team, slot: slots[team.id], access, closed }) : null
-      return <tr key={team.id}><td><span className="slot-chip">#{slots[team.id]}</span> {team.team_name}</td><td>{team.captain_name}<small>{team.captain_whatsapp}</small></td><td><TeamConfirmationButton reg={team} busy={busy || saving} /></td><td>{href && !busy && !saving ? <WhatsAppLink className="btn btn--sm btn--ok" href={href} onClick={() => { void clicked(team).catch(() => toast.error('No se pudo guardar el contador de acceso.')) }}>Enviar acceso</WhatsAppLink> : <button type="button" className="btn btn--sm" disabled title="Revisa el acceso guardado, la distribución de salas, el teléfono y el estado de la partida.">Enviar acceso</button>} <span className="hint" title="Clics en Enviar acceso">{counts[team.id] ?? 0}</span></td></tr>
+      return <tr key={team.id}><td><span className="slot-chip">#{slots[team.id]}</span> {team.team_name}</td><td>{team.captain_name}<small>{team.captain_whatsapp}</small></td><td>{href && !busy && !saving ? <WhatsAppLink className="btn btn--sm btn--ok" href={href} onClick={() => { void clicked(team).catch(() => toast.error('No se pudo guardar el contador de acceso.')) }}>Enviar acceso</WhatsAppLink> : <button type="button" className="btn btn--sm" disabled title="Revisa el acceso guardado, la distribución de salas, el teléfono y el estado de la partida.">Enviar acceso</button>} <span className="hint" title="Clics en Enviar acceso">{counts[team.id] ?? 0}</span></td></tr>
     })}</tbody></table></div>
   </details>
 }
