@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { battleRoyaleTotals, brTieDescription, compareBattleRoyale } from '../lib/standings'
@@ -10,7 +10,7 @@ import { prepareTeamLogoZip, safeZipName, saveLogoDownload } from '../lib/teamLo
 import { publicUrl } from '../lib/storage'
 import defaultTeamLogo from '../assets/default-team-logo.png'
 import WhatsAppLink from './WhatsAppLink'
-import { qualifiedNoticeLink, stageStartsAt } from '../lib/qualifiedWhatsApp'
+import { qualifiedNoticeLink, roomEventDates, stageStartsAt } from '../lib/qualifiedWhatsApp'
 
 const fetchBlob = async (url) => {
   const response = await fetch(url, { signal: AbortSignal.timeout(20000) })
@@ -30,6 +30,19 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
   // Fase creada con «Continuar fase»: se puede avisar a cada clasificado por WhatsApp.
   const isQualifiedStage = Array.isArray(stage.config?.participants)
   const startsAt = stageStartsAt(matches)
+  // Fecha del aviso: la del evento del cronograma vinculado a cada grupo; si no hay, la de las partidas.
+  const [roomDates, setRoomDates] = useState({})
+  useEffect(() => {
+    if (!isQualifiedStage) return undefined
+    let active = true
+    ;(async () => {
+      const links = await supabase.from('team_assignment_links').select('room_no, event_id').eq('stage_id', stage.id).eq('edition_id', stage.edition_id)
+      const ids = (links.data ?? []).map((l) => l.event_id)
+      const events = ids.length && !links.error ? await supabase.from('schedule_events').select('id, starts_at').in('id', ids) : { data: [] }
+      if (active) setRoomDates(links.error || events.error ? {} : roomEventDates(links.data, events.data))
+    })()
+    return () => { active = false }
+  }, [isQualifiedStage, stage.id, stage.edition_id])
 
   const toast = useToast()
   const [copiedAi, setCopiedAi] = useState(false)
@@ -136,7 +149,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
               <td>{i + 1}{stage.config?.br_tiebreak_mode && rows.some((other) => other.id !== r.id && compareBattleRoyale(r, other, stage.config.br_tiebreak_mode) === 0) && <small className="hint">Empate</small>}</td><td><span className="slot-chip">{slots[r.id]}</span></td><td>{teamName(r.id)}{isChamp && <span className="badge badge--phase-champion" style={{ marginLeft: 8 }}>Campeón</span>}{isSilver && <span className="badge badge--phase-silver" style={{ marginLeft: 8 }}>Subcampeón</span>}{isBronze && <span className="badge badge--phase-bronze" style={{ marginLeft: 8 }}>3.º Puesto</span>}</td>
               <td className="num">{r.played}</td><td className="num">{r.wins}</td><td className="num">{r.kills}</td><td className="num"><strong>{r.points}</strong></td>
               {isQualifiedStage && <td>{(() => {
-                const href = qualifiedNoticeLink({ stage, team: teams.find((t) => t.id === r.id), slot: slots[r.id], group: rooms > 1 ? label(roomOf(r.id)) : '', startsAt })
+                const href = qualifiedNoticeLink({ stage, team: teams.find((t) => t.id === r.id), slot: slots[r.id], group: rooms > 1 ? label(roomOf(r.id)) : '', startsAt: roomDates[roomOf(r.id)] ?? startsAt })
                 return href ? <WhatsAppLink className="btn btn--sm btn--ok" href={href}>Avisar clasificado</WhatsAppLink>
                   : <button className="btn btn--sm" type="button" disabled title="Revisa el WhatsApp del capitán.">Avisar clasificado</button>
               })()}</td>}
