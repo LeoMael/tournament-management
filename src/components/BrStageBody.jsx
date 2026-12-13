@@ -32,6 +32,8 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
   const startsAt = stageStartsAt(matches)
   // Fecha del aviso: la del evento del cronograma vinculado a cada grupo; si no hay, la de las partidas.
   const [roomDates, setRoomDates] = useState({})
+  // Clics en «Avisar clasificado» por equipo (migración 055). null = contador no disponible.
+  const [noticeCounts, setNoticeCounts] = useState(null)
   useEffect(() => {
     if (!isQualifiedStage) return undefined
     let active = true
@@ -40,9 +42,19 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
       const ids = (links.data ?? []).map((l) => l.event_id)
       const events = ids.length && !links.error ? await supabase.from('schedule_events').select('id, starts_at').in('id', ids) : { data: [] }
       if (active) setRoomDates(links.error || events.error ? {} : roomEventDates(links.data, events.data))
+      const clicks = await supabase.from('ff_qualified_notice_clicks').select('registration_id, click_count').eq('stage_id', stage.id)
+      if (active) setNoticeCounts(clicks.error ? null : Object.fromEntries((clicks.data ?? []).map((c) => [c.registration_id, c.click_count])))
     })()
     return () => { active = false }
   }, [isQualifiedStage, stage.id, stage.edition_id])
+  const countNotice = async (teamId) => {
+    const { data, error: problem } = await supabase.rpc('count_ff_qualified_notice_click', { p_edition_id: stage.edition_id, p_stage_id: stage.id, p_registration_id: teamId })
+    if (problem) {
+      if (noticeCounts !== null) toast.error('No se guardó el contador del aviso: ' + problem.message)
+      return
+    }
+    setNoticeCounts((old) => ({ ...(old ?? {}), [teamId]: Math.max(old?.[teamId] ?? 0, data.click_count) }))
+  }
 
   const toast = useToast()
   const [copiedAi, setCopiedAi] = useState(false)
@@ -150,8 +162,9 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
               <td className="num">{r.played}</td><td className="num">{r.wins}</td><td className="num">{r.kills}</td><td className="num"><strong>{r.points}</strong></td>
               {isQualifiedStage && <td>{(() => {
                 const href = qualifiedNoticeLink({ stage, team: teams.find((t) => t.id === r.id), slot: slots[r.id], group: rooms > 1 ? label(roomOf(r.id)) : '', startsAt: roomDates[roomOf(r.id)] ?? startsAt })
-                return href ? <WhatsAppLink className="btn btn--sm btn--ok" href={href}>Avisar clasificado</WhatsAppLink>
-                  : <button className="btn btn--sm" type="button" disabled title="Revisa el WhatsApp del capitán.">Avisar clasificado</button>
+                return <>{href ? <WhatsAppLink className="btn btn--sm btn--ok" href={href} onClick={() => { void countNotice(r.id) }}>Avisar clasificado</WhatsAppLink>
+                  : <button className="btn btn--sm" type="button" disabled title="Revisa el WhatsApp del capitán.">Avisar clasificado</button>}
+                  {' '}<span className="hint" title={noticeCounts === null ? 'Contador disponible al aplicar la migración 055' : 'Clics en Avisar clasificado'}>{noticeCounts === null ? '—' : noticeCounts[r.id] ?? 0}</span></>
               })()}</td>}
             </tr>
           )

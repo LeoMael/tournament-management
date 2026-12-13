@@ -211,6 +211,10 @@ try {
   console.log('PASS guest_team.sql')
   await db.exec(fs.readFileSync(root + 'tests/admin_team_registration.sql', 'utf8'))
   console.log('PASS admin_team_registration.sql')
+  await db.exec(fs.readFileSync(root + 'migrations/055_ff_qualified_notice_counter.sql', 'utf8'))
+  console.log('OK 055_ff_qualified_notice_counter.sql')
+  await db.exec(fs.readFileSync(root + 'tests/ff_qualified_notice_counter.sql', 'utf8'))
+  console.log('PASS ff_qualified_notice_counter.sql')
 } finally {
   await db.close()
 }
