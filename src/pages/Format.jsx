@@ -986,7 +986,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
 /* --------------------------------- Página --------------------------------- */
 export default function Format() {
   const scoringReference = useScoringReference()
-  const [game, setGame] = useState('mlbb')
+  const [game, setGame] = useState('ff')
   const [stages, setStages] = useState(null)
   const [teams, setTeams] = useState(null)
   const [error, setError] = useState(null)
@@ -1007,7 +1007,8 @@ export default function Format() {
   const teamsById = useMemo(() => new Map((teams ?? []).map((t) => [t.id, t])), [teams])
   const gameStages = useMemo(() => (stages ?? []).filter((s) => s.game_key === game), [stages, game])
   const approved = useMemo(() => (teams ?? []).filter((t) => t.game_key === game && t.status === 'approved'), [teams, game])
-  const active = gameStages.find((s) => s.id === activeId) ?? gameStages[0] ?? null
+  // Sin fase elegida se abre la última (por ejemplo, la Gran final).
+  const active = gameStages.find((s) => s.id === activeId) ?? gameStages.at(-1) ?? null
 
   if (error) return <ErrorBox error={error} />
   if (!stages || !teams) return <Spinner />
@@ -1016,7 +1017,7 @@ export default function Format() {
       <PageHeader eyebrow="Torneo" title="Grupos y llaves" subtitle="Genera grupos y llaves con los equipos aprobados, carga resultados y publícalos en el sitio."
         actions={<button className="btn btn--outline" onClick={() => setCreating(true)} type="button">+ Nueva fase</button>} />
       <div className="tabs">
-        {['mlbb', 'ff'].map((g) => (
+        {['ff', 'mlbb'].map((g) => (
           <button key={g} type="button" className={`tab ${game === g ? 'tab--active' : ''}`} onClick={() => { setGame(g); setActiveId(null) }}>{GAME_LABEL[g]}</button>
         ))}
         <span className="hint" style={{ alignSelf: 'center' }}>{approved.length} equipos aprobados</span>
