@@ -9,6 +9,8 @@ import BrGroupNavigation from './BrGroupNavigation'
 import { prepareTeamLogoZip, safeZipName, saveLogoDownload } from '../lib/teamLogoExports'
 import { publicUrl } from '../lib/storage'
 import defaultTeamLogo from '../assets/default-team-logo.png'
+import WhatsAppLink from './WhatsAppLink'
+import { qualifiedNoticeLink, stageStartsAt } from '../lib/qualifiedWhatsApp'
 
 const fetchBlob = async (url) => {
   const response = await fetch(url, { signal: AbortSignal.timeout(20000) })
@@ -25,6 +27,9 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
   const podium = stage.config?.podium || (champion ? [champion] : [])
   const totals = battleRoyaleTotals(teams, results, { stage, matches })
   const slots = resolveSlots(teams, roomOf, stage.config?.slot_of) // número fijo de cada equipo en su sala
+  // Fase creada con «Continuar fase»: se puede avisar a cada clasificado por WhatsApp.
+  const isQualifiedStage = Array.isArray(stage.config?.participants)
+  const startsAt = stageStartsAt(matches)
 
   const toast = useToast()
   const [copiedAi, setCopiedAi] = useState(false)
@@ -119,7 +124,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
             title="Descarga en un ZIP los logos de los equipos de este grupo. Los equipos sin logo llevan el logo de Ragnarok.">{downloadingLogos ? 'Preparando ZIP…' : `Descargar logos${rooms > 1 ? ` · ${label(view.room)}` : ''}`}</button>
         </div>
         <div className="table-wrap"><table>
-          <thead><tr><th title="Posición en la tabla">Pos.</th><th title="Slot fijo del equipo en la sala del juego">Slot</th><th>Equipo</th><th className="num">PJ</th><th className="num" title="Booyahs">Booyah</th><th className="num">Kills</th><th className="num">Pts</th></tr></thead>
+          <thead><tr><th title="Posición en la tabla">Pos.</th><th title="Slot fijo del equipo en la sala del juego">Slot</th><th>Equipo</th><th className="num">PJ</th><th className="num" title="Booyahs">Booyah</th><th className="num">Kills</th><th className="num">Pts</th>{isQualifiedStage && <th>Aviso</th>}</tr></thead>
           <tbody>{rows.map((r, i) => {
             const pIdx = podium.indexOf(r.id)
             const isChamp = pIdx === 0
@@ -130,6 +135,11 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
               <tr key={r.id} className={rowCls}>
               <td>{i + 1}{stage.config?.br_tiebreak_mode && rows.some((other) => other.id !== r.id && compareBattleRoyale(r, other, stage.config.br_tiebreak_mode) === 0) && <small className="hint">Empate</small>}</td><td><span className="slot-chip">{slots[r.id]}</span></td><td>{teamName(r.id)}{isChamp && <span className="badge badge--phase-champion" style={{ marginLeft: 8 }}>Campeón</span>}{isSilver && <span className="badge badge--phase-silver" style={{ marginLeft: 8 }}>Subcampeón</span>}{isBronze && <span className="badge badge--phase-bronze" style={{ marginLeft: 8 }}>3.º Puesto</span>}</td>
               <td className="num">{r.played}</td><td className="num">{r.wins}</td><td className="num">{r.kills}</td><td className="num"><strong>{r.points}</strong></td>
+              {isQualifiedStage && <td>{(() => {
+                const href = qualifiedNoticeLink({ stage, team: teams.find((t) => t.id === r.id), slot: slots[r.id], group: rooms > 1 ? label(roomOf(r.id)) : '', startsAt })
+                return href ? <WhatsAppLink className="btn btn--sm btn--ok" href={href}>Avisar clasificado</WhatsAppLink>
+                  : <button className="btn btn--sm" type="button" disabled title="Revisa el WhatsApp del capitán.">Avisar clasificado</button>
+              })()}</td>}
             </tr>
           )
           })}</tbody>
