@@ -147,7 +147,7 @@ export default function Teams() {
   const toast = useToast()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
-  const [game, setGame] = useState('mlbb')
+  const [game, setGame] = useState('ff')
   const [withdrawing, setWithdrawing] = useState(null)
   const [onlyPlaying, setOnlyPlaying] = useState(false)
   const [busyId, setBusyId] = useState(null)
@@ -271,7 +271,7 @@ export default function Teams() {
 
       <div className="filter-bar">
         <div className="seg" role="group" aria-label="Juego">
-          {['mlbb', 'ff'].map((key) => (
+          {['ff', 'mlbb'].map((key) => (
             <button key={key} type="button" className={`seg-btn ${game === key ? 'seg-btn--on' : ''}`} aria-pressed={game === key} onClick={() => setGame(key)}>
               {GAME_LABEL[key]}<span className="seg-count">{counts[key]}</span>
             </button>
