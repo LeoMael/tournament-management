@@ -21,16 +21,10 @@ const icon = (d) => (
 
 const GROUPS = [
   {
-    label: 'General',
-    items: [
-      { to: '/', label: 'Resumen', end: true, icon: icon(<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>) },
-    ],
-  },
-  {
     label: 'Inscripciones',
     items: [
+      { to: '/', label: 'Equipos inscritos', end: true, icon: icon(<><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z" /><rect x="5" y="6" width="14" height="15" rx="2" /><path d="m9 14 2 2 4-4" /></>) },
       { to: '/solo', label: 'Salas Free Fire', icon: icon(<><circle cx="12" cy="8" r="3" /><path d="M5 20c0-4 3-7 7-7s7 3 7 7" /></>) },
-      { to: '/inscripciones', label: 'Equipos inscritos', icon: icon(<><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z" /><rect x="5" y="6" width="14" height="15" rx="2" /><path d="m9 14 2 2 4-4" /></>) },
       { to: '/individuales', label: 'Jugadores sin equipo', icon: icon(<><circle cx="12" cy="8" r="3" /><path d="M5 20c0-4 3-7 7-7s7 3 7 7" /></>) },
     ],
   },

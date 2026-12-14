@@ -7,7 +7,6 @@ import ProtectedRoute from './components/ProtectedRoute'
 import RoleRoute from './components/RoleRoute'
 import Login from './pages/Login'
 import Individuals from './pages/Individuals'
-import Dashboard from './pages/Dashboard'
 import Settings from './pages/Settings'
 import Registrations from './pages/Registrations'
 import Format from './pages/Format'
@@ -41,11 +40,11 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
                 <Route element={<RoleRoute />}>
-                  <Route index element={<Dashboard />} />
+                  <Route index element={<Registrations />} />
                   <Route path="solo" element={<FreeFireRooms />} />
                   <Route path="torneos" element={<Tournaments />} />
                   <Route path="individuales" element={<Individuals />} />
-                  <Route path="inscripciones" element={<Registrations />} />
+                  <Route path="inscripciones" element={<Navigate to="/" replace />} />
                   <Route path="formato" element={<Format />} />
                   <Route path="equipos" element={<Teams />} />
                   <Route path="universidades" element={<Universities />} />

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
-import { money, dateTime, GAME_LABEL } from '../lib/format'
-import { ErrorBox, PageHeader, Spinner, StatusBadge } from '../components/ui'
+import { money, GAME_LABEL } from '../lib/format'
+import { ErrorBox, Spinner } from './ui'
 import { loadEditionBalance } from '../lib/editionBalance'
-import '../components/EditionBalance.css'
+import './EditionBalance.css'
 
-export default function Dashboard() {
+// Resumen (recaudación, balance y cupos) que se muestra arriba de Equipos inscritos.
+// refreshKey cambia cuando la lista de inscripciones se actualiza, para recalcular los números.
+export default function DashboardSummary({ refreshKey }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
 
@@ -28,12 +30,12 @@ export default function Dashboard() {
       if (!active) return
       const err = games.error || regs.error
       if (err) setError(err.message)
-      else setData({ games: games.data, regs: regs.data, finance: finance.error ? null : finance.data, balance, balanceError })
+      else { setError(null); setData({ games: games.data, regs: regs.data, finance: finance.error ? null : finance.data, balance, balanceError }) }
     })()
     return () => { active = false }
-  }, [])
+  }, [refreshKey])
 
-  if (error) return <ErrorBox error={error} />
+  if (error && !data) return <ErrorBox error={error} />
   if (!data) return <Spinner />
 
   const { games, regs, finance, balance, balanceError } = data
@@ -43,7 +45,6 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader eyebrow="Operación" title="Resumen" subtitle="Recaudación registrada, inscripciones de equipos y balance de Free Fire escuadras." />
       <div className="grid grid--4" style={{ marginBottom: '1rem' }}>
         <div className="stat stat--ok"><small>Recaudación confirmada</small><strong>{money(finance ? ['teams', 'individuals'].reduce((n, key) => n + Number(finance[key].confirmed), 0) : sum(approved))}</strong><em>{finance ? 'Equipos FF/MLBB + individuales · sin salas Free Fire' : `${approved.length} equipos FF/MLBB aprobados`}</em></div>
         <div className="stat stat--warn"><small>Importe por verificar</small><strong>{money(finance ? ['teams', 'individuals'].reduce((n, key) => n + Number(finance[key].pending), 0) : sum(pending))}</strong><em>{finance ? 'Pendientes: equipos FF/MLBB e individuales' : `${pending.length} equipos FF/MLBB pendientes`}</em></div>
@@ -69,28 +70,6 @@ export default function Dashboard() {
             </div>
           )
         })}
-      </div>
-
-      <div className="card">
-        <h2>Últimas inscripciones de equipos</h2>
-        {regs.length === 0 ? <p className="empty">Aún no hay inscripciones de equipos.</p> : (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Equipo</th><th>Juego</th><th>Estado</th><th className="num">Monto</th><th>Fecha</th></tr></thead>
-              <tbody>
-                {regs.slice(0, 8).map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.team_name}</td>
-                    <td><span className={`tag tag--${r.game_key}`}>{GAME_LABEL[r.game_key]}</span></td>
-                    <td><StatusBadge status={r.status} /></td>
-                    <td className="num">{money(r.amount_due)}</td>
-                    <td>{dateTime(r.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
     </>
   )
