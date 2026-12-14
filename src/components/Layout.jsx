@@ -85,10 +85,14 @@ export default function Layout() {
     const refresh = () => Promise.all([
       supabase.from('games').select('is_open'),
       supabase.rpc('current_edition_lifecycle'),
-    ]).then(([games, edition]) => {
+      supabase.from('tournament_settings').select('registration_deadline').eq('id', 1).maybeSingle(),
+    ]).then(([games, edition, settings]) => {
       if (!active) return
-      // Inscripciones de equipos: abiertas si algún juego las tiene activadas.
-      setOpen(games.data ? games.data.some((game) => game.is_open) : null)
+      // Inscripciones de equipos: abiertas si algún juego las tiene activadas
+      // y la fecha límite todavía no pasó (igual que en la web pública).
+      const deadline = settings.data?.registration_deadline ? new Date(settings.data.registration_deadline).getTime() : null
+      const expired = deadline !== null && Date.now() > deadline
+      setOpen(games.data ? games.data.some((game) => game.is_open) && !expired : null)
       setFinished(!edition.error && Boolean(edition.data?.finished_at))
     })
     void refresh()
