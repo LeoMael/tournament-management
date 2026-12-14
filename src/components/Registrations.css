@@ -1,6 +1,13 @@
 /* Solo presentación de Equipos inscritos; conserva los mismos controles y datos. */
 .registrations-page { min-width: 0; }
 
+@media (min-width: 761px) {
+  .registrations-table { max-height: 70vh; overflow: auto; }
+  .registrations-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+  .registrations-table thead th:last-child { z-index: 3; }
+  .registrations-table .registration-actions .row-actions { flex-wrap: nowrap; align-items: center; }
+}
+
 @media (max-width: 760px) {
   .registrations-page .page-header { align-items: stretch; gap: 14px; }
   .registrations-page .page-header h1 { font-size: 25px; }
