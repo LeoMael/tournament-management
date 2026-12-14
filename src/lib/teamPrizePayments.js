@@ -22,14 +22,16 @@ export function teamPrizeNoticeLink(settlement, payment, team, context) {
     || !/^[0-9]{8,15}$/.test(payment?.prize_yape_phone ?? '')
     || !payment?.paid_at || !Number.isFinite(amount) || amount <= 0
     || ![1, 2, 3].includes(payment?.place)) return null
+  const title = { 1: '¡FELICITACIONES, CAMPEONES!', 2: '¡FELICITACIONES, SUBCAMPEONES!', 3: '¡FELICITACIONES!' }[payment.place]
   const message = [
-    '*DEPÓSITO REALIZADO ✓*',
-    '', '¡Felicitaciones, *' + payment.team_name + '*, por alcanzar el *' + payment.place + '.º lugar* en *' + (settlement.game_key === 'ff' ? 'Free Fire' : 'Mobile Legends: Bang Bang') + '*!',
-    '', 'Torneo: *' + settlement.edition_name + '*',
-    '', '*Importe depositado: S/ ' + amount.toFixed(2) + '*',
-    'Yape de destino: ' + payment.prize_yape_phone,
-    '', '_Revisen su Yape para confirmar que recibieron el depósito._',
-    '', 'Gracias por competir y formar parte de *RAGNAROK U-Series*. ¡Nos vemos en el próximo torneo!',
+    '*' + String(payment.team_name ?? '').toLocaleUpperCase('es-PE') + '*',
+    '🏆 *' + title + '*',
+    'Ragnarok U-Series · ' + (settlement.game_key === 'ff' ? 'Free Fire' : 'Mobile Legends: Bang Bang'),
+    '', 'Lograron el *' + payment.place + '.º lugar*. ¡Gracias por su gran nivel y por ser parte del torneo!',
+    '', '✅ *Premio depositado: S/ ' + amount.toFixed(2) + '*',
+    'Yape: ' + payment.prize_yape_phone,
+    'Revisen su Yape para confirmar que les llegó.',
+    '', '¡Nos vemos en el próximo torneo!',
   ].join('\n')
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message)
 }

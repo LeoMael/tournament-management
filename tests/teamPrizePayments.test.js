@@ -10,7 +10,16 @@ test('avisa al WhatsApp actual y describe el destino histórico realmente pagado
   const link = new URL(teamPrizeNoticeLink(settlement, payment, team))
   assert.equal(link.pathname, '/51987654321')
   const message = link.searchParams.get('text')
-  for (const value of ['Wolves & Ñ', 'Torneo & Final', '1.º lugar', 'S/ 100.50', '912345678', '✓']) assert.ok(message.includes(value))
+  assert.deepEqual(message.split('\n'), [
+    '*WOLVES & Ñ*',
+    '🏆 *¡FELICITACIONES, CAMPEONES!*',
+    'Ragnarok U-Series · Free Fire',
+    '', 'Lograron el *1.º lugar*. ¡Gracias por su gran nivel y por ser parte del torneo!',
+    '', '✅ *Premio depositado: S/ 100.50*',
+    'Yape: 912345678',
+    'Revisen su Yape para confirmar que les llegó.',
+    '', '¡Nos vemos en el próximo torneo!',
+  ])
   assert.ok(!message.includes('999999999'))
   assert.ok(!message.startsWith('Hola'))
 })
@@ -19,6 +28,9 @@ test('MLBB conserva juego y puesto; no confunde Yape con contacto', () => {
   const link = new URL(teamPrizeNoticeLink({ ...settlement, game_key: 'mlbb' }, { ...payment, place: 3 }, { ...team, game_key: 'mlbb' }))
   assert.ok(link.searchParams.get('text').includes('Mobile Legends: Bang Bang'))
   assert.ok(link.searchParams.get('text').includes('3.º lugar'))
+  assert.ok(link.searchParams.get('text').includes('🏆 *¡FELICITACIONES!*'))
+  const second = new URL(teamPrizeNoticeLink(settlement, { ...payment, place: 2 }, team)).searchParams.get('text')
+  assert.ok(second.includes('🏆 *¡FELICITACIONES, SUBCAMPEONES!*') && second.includes('2.º lugar'))
   assert.equal(link.pathname, '/51987654321')
 })
 
