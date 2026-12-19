@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient'
 import { money, GAME_LABEL } from '../lib/format'
 import { ErrorBox, Spinner } from './ui'
 import { loadEditionBalance } from '../lib/editionBalance'
+import { registrationState } from '../lib/registrationState'
 import './EditionBalance.css'
 
 // Resumen (recaudación, balance y cupos) que se muestra arriba de Equipos inscritos.
@@ -14,7 +15,7 @@ export default function DashboardSummary({ refreshKey }) {
   useEffect(() => {
     let active = true
     ;(async () => {
-      const settings = await supabase.from('tournament_settings').select('edition_id').eq('id', 1).single()
+      const settings = await supabase.from('tournament_settings').select('edition_id, registration_deadline, registration_open').eq('id', 1).single()
       const [games, regs, finance] = await Promise.all([
         supabase.from('games').select('*').order('key'),
         supabase.from('registrations').select('id, game_key, team_name, status, amount_due, created_at, registration_origin').order('created_at', { ascending: false }),
@@ -30,7 +31,7 @@ export default function DashboardSummary({ refreshKey }) {
       if (!active) return
       const err = games.error || regs.error
       if (err) setError(err.message)
-      else { setError(null); setData({ games: games.data, regs: regs.data, finance: finance.error ? null : finance.data, balance, balanceError }) }
+      else { setError(null); setData({ now: Date.now(), settings: settings.data, games: games.data, regs: regs.data, finance: finance.error ? null : finance.data, balance, balanceError }) }
     })()
     return () => { active = false }
   }, [refreshKey])
@@ -60,7 +61,7 @@ export default function DashboardSummary({ refreshKey }) {
             <div key={g.key} className="card game-card">
               <div className="game-card-head">
                 <h2><span className={`tag tag--${g.key}`}>{GAME_LABEL[g.key]}</span> {g.name}</h2>
-                <span>{money(g.price)} por equipo {!g.is_open && <span className="badge badge--rejected">Cerrado</span>}</span>
+                <span>{money(g.price)} por equipo {!registrationState(g, data.settings, data.now).open && <span className="badge badge--rejected">Cerrado</span>}</span>
               </div>
               <div><span className="big-fig">{used}</span> <span className="hint" style={{ display: 'inline' }}>de {g.max_teams} cupos ocupados, quedan {g.max_teams - used}</span></div>
               <div className="bar" role="img" aria-label={`${used} de ${g.max_teams} cupos`}><i style={{ width: `${Math.min(100, (used / g.max_teams) * 100)}%` }} /></div>

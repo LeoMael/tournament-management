@@ -6,6 +6,7 @@ import ThemeToggle from './ThemeToggle'
 import WhatsAppTargetPicker from './WhatsAppTargetPicker'
 import { ROLE_LABEL, canAccess } from '../lib/permissions'
 import { activateMobileMenu } from '../lib/mobileMenu'
+import { registrationState } from '../lib/registrationState'
 
 const mobileQuery = '(max-width: 880px)'
 const subscribeMobile = (listener) => {
@@ -83,16 +84,14 @@ export default function Layout() {
   useEffect(() => {
     let active = true
     const refresh = () => Promise.all([
-      supabase.from('games').select('is_open'),
+      supabase.from('games').select('*'),
       supabase.rpc('current_edition_lifecycle'),
-      supabase.from('tournament_settings').select('registration_deadline').eq('id', 1).maybeSingle(),
+      supabase.from('tournament_settings').select('registration_deadline, registration_open').eq('id', 1).maybeSingle(),
     ]).then(([games, edition, settings]) => {
       if (!active) return
-      // Inscripciones de equipos: abiertas si algún juego las tiene activadas
-      // y la fecha límite todavía no pasó (igual que en la web pública).
-      const deadline = settings.data?.registration_deadline ? new Date(settings.data.registration_deadline).getTime() : null
-      const expired = deadline !== null && Date.now() > deadline
-      setOpen(games.data ? games.data.some((game) => game.is_open) && !expired : null)
+      // Inscripciones de equipos: abiertas si algún juego todavía está dentro de su fecha.
+      const ready = games.data && settings.data
+      setOpen(ready ? games.data.some((game) => registrationState(game, settings.data, Date.now()).open) : null)
       setFinished(!edition.error && Boolean(edition.data?.finished_at))
     })
     void refresh()

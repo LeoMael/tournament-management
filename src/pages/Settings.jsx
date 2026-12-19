@@ -7,35 +7,23 @@ import { supabase } from '../supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { ErrorBox, PageHeader, Spinner } from '../components/ui'
 import { money, toLocalInput } from '../lib/format'
+import { gameDeadline, registrationState } from '../lib/registrationState'
 import { publicUrl, removeFile, uploadFile } from '../lib/storage'
 
-// Explica si un juego recibe inscripciones de equipos, igual que lo decide el sitio público.
-function registrationState({ isOpen, deadline, enabled, now }) {
-  if (!deadline) return { open: false, text: 'Cerrada: falta la fecha límite' }
-  if (now > new Date(deadline).getTime()) return { open: false, text: 'Cerrada: ya pasó la fecha' }
-  if (!enabled) return { open: false, text: 'Cerrada: inscripciones desactivadas en el sistema' }
-  if (!isOpen) return { open: false, text: 'Cerrada: la cerraste tú' }
-  return { open: true, text: 'Abierta hasta la fecha límite' }
-}
-
-function GeneralCard({ initial, games, onSaved }) {
+function GeneralCard({ initial, onSaved }) {
   const toast = useToast()
   const [form, setForm] = useState({
-    deadline: toLocalInput(initial.registration_deadline),
     yape_number: initial.yape_number,
     yape_holder: initial.yape_holder,
     contact_whatsapp: initial.contact_whatsapp,
     whatsapp_group_url: initial.whatsapp_group_url ?? '',
   })
-  const [openGames, setOpenGames] = useState(() => Object.fromEntries(games.map((g) => [g.key, g.is_open])))
-  const [now] = useState(() => Date.now())
   const [qrFile, setQrFile] = useState(null)
   const [busy, setBusy] = useState(false)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   const save = async (e) => {
     e.preventDefault()
-    if (!form.deadline) return toast.error('Define la fecha límite de inscripción de equipos.')
     const group = form.whatsapp_group_url.trim()
     if (group && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,60}$/.test(group)) {
       return toast.error('El enlace del grupo debe ser de la forma https://chat.whatsapp.com/…')
@@ -45,7 +33,6 @@ function GeneralCard({ initial, games, onSaved }) {
       let qrPath = initial.yape_qr_path
       if (qrFile) qrPath = await uploadFile('public-assets', qrFile)
       const { error } = await supabase.from('tournament_settings').update({
-        registration_deadline: new Date(form.deadline).toISOString(),
         yape_number: form.yape_number.trim(),
         yape_holder: form.yape_holder.trim(),
         contact_whatsapp: form.contact_whatsapp.replace(/\D/g, ''),
@@ -54,18 +41,9 @@ function GeneralCard({ initial, games, onSaved }) {
         updated_at: new Date().toISOString(),
       }).eq('id', 1).eq('updated_at', initial.updated_at).select('id').single()
       if (error) throw new Error(error.message)
-      // Solo se tocan los juegos cuya casilla cambió.
-      const failed = []
-      for (const game of games.filter((g) => openGames[g.key] !== g.is_open)) {
-        const { error: gameError } = await supabase.from('games').update({
-          is_open: openGames[game.key], updated_at: new Date().toISOString(),
-        }).eq('key', game.key).select('key').single()
-        if (gameError) failed.push(`${game.name} (${gameError.message})`)
-      }
       if (qrFile && initial.yape_qr_path) await removeFile('public-assets', initial.yape_qr_path)
       setQrFile(null)
-      if (failed.length) toast.error(`Se guardó lo demás, pero no la inscripción de: ${failed.join(', ')}. Inténtalo de nuevo.`)
-      else toast.success('Configuración general guardada.')
+      toast.success('Configuración general guardada.')
       onSaved()
     } catch (err) {
       toast.error(err.message)
@@ -77,34 +55,12 @@ function GeneralCard({ initial, games, onSaved }) {
   const qr = publicUrl('public-assets', initial.yape_qr_path)
   return (
     <form className="card" onSubmit={save}>
-      <h2>Inscripciones y pago</h2>
+      <h2>Contacto y pago</h2>
       <div className="form-row">
-        <label className="field"><span>Fecha límite de inscripción de equipos (hora local)</span>
-          <input type="datetime-local" required value={form.deadline} onChange={(e) => set('deadline', e.target.value)} />
-        </label>
         <label className="field"><span>WhatsApp de contacto</span>
           <input value={form.contact_whatsapp} maxLength={15} inputMode="tel" onChange={(e) => set('contact_whatsapp', e.target.value)} />
         </label>
       </div>
-      <p className="hint">Cuando pasa la fecha límite, las inscripciones de equipos se cierran solas.</p>
-      <fieldset style={{ border: 0, padding: 0, margin: '.9rem 0' }}>
-        <legend style={{ padding: 0, marginBottom: '.5rem' }}>Juegos con inscripción</legend>
-        {games.map((g) => {
-          const state = registrationState({ isOpen: openGames[g.key], deadline: form.deadline, enabled: initial.registration_open !== false, now })
-          const unsaved = openGames[g.key] !== g.is_open || form.deadline !== toLocalInput(initial.registration_deadline)
-          return (
-            <div key={g.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.5rem .8rem', marginBottom: '.5rem' }}>
-              <label className="check">
-                <input type="checkbox" checked={openGames[g.key]} onChange={(e) => setOpenGames((o) => ({ ...o, [g.key]: e.target.checked }))} />
-                {g.name}
-              </label>
-              <span className={`badge badge--${state.open ? 'approved' : 'rejected'}`}>{state.text}</span>
-              {unsaved && <span className="hint">Falta guardar</span>}
-            </div>
-          )
-        })}
-      </fieldset>
-      <p className="hint">Desmarca un juego solo si quieres cerrarlo antes de la fecha. Las salas Free Fire se abren o pausan desde Salas Free Fire y usan su propia fecha de cierre.</p>
       <div className="form-row">
         <label className="field"><span>Enlace del grupo de WhatsApp (comunidad)</span>
           <input type="url" placeholder="https://chat.whatsapp.com/…" maxLength={120} value={form.whatsapp_group_url} onChange={(e) => set('whatsapp_group_url', e.target.value)} />
@@ -129,11 +85,17 @@ function GeneralCard({ initial, games, onSaved }) {
   )
 }
 
-function GameCard({ game, onSaved }) {
+function GameCard({ game, settings, onSaved }) {
   const toast = useToast()
+  // Sin la migración 056 el juego aún no tiene fecha propia: se muestra la común, sin editarla.
+  const ownDeadline = game.registration_deadline !== undefined
+  const savedDeadline = toLocalInput(gameDeadline(game, settings))
+  const [now] = useState(() => Date.now())
+  const state = registrationState(game, settings, now)
   const [form, setForm] = useState({
     price: String(game.price), max_teams: String(game.max_teams),
     starters: String(game.starters), substitutes: String(game.substitutes),
+    deadline: savedDeadline,
   })
   const [busy, setBusy] = useState(false)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
@@ -144,6 +106,7 @@ function GameCard({ game, onSaved }) {
     const max = Number(form.max_teams)
     const starters = Number(form.starters)
     const subs = Number(form.substitutes)
+    if (ownDeadline && !form.deadline) return toast.error('Define hasta cuándo se reciben inscripciones.')
     if (!(price >= 0 && price <= 10000)) return toast.error('Precio inválido.')
     if (!Number.isInteger(max) || max < 1) return toast.error('Cupo inválido.')
     if (!Number.isInteger(starters) || starters < 1 || !Number.isInteger(subs) || subs < 0) return toast.error('Roster inválido.')
@@ -152,6 +115,9 @@ function GameCard({ game, onSaved }) {
     try {
       const { error } = await supabase.from('games').update({
         price, max_teams: max, starters, substitutes: subs,
+        ...(ownDeadline && form.deadline !== savedDeadline ? { registration_deadline: new Date(form.deadline).toISOString() } : {}),
+        // Con una fecha que aún no llega, el juego queda abierto; al pasar, se cierra solo.
+        ...(ownDeadline && new Date(form.deadline).getTime() > Date.now() ? { is_open: true } : {}),
         updated_at: new Date().toISOString(),
       }).eq('key', game.key)
       if (error) throw new Error(error.message)
@@ -167,6 +133,17 @@ function GameCard({ game, onSaved }) {
   return (
     <form className="card" onSubmit={save}>
       <h2><span className={`tag tag--${game.key}`}>{game.key.toUpperCase()}</span> {game.name}</h2>
+      <p>Inscripciones: <span className={`badge badge--${state.open ? 'approved' : 'rejected'}`}>{state.text}</span></p>
+      <label className="field"><span>Cierran el (hora local)</span>
+        <input type="datetime-local" required={ownDeadline} disabled={!ownDeadline} value={form.deadline} onChange={(e) => set('deadline', e.target.value)} />
+      </label>
+      <p className="hint">{!ownDeadline
+        ? 'Para cambiar esta fecha falta aplicar la migración 056 en Supabase.'
+        : form.deadline !== savedDeadline
+          ? 'Falta guardar la nueva fecha.'
+          : state.open
+            ? 'Se cierran solas en esa fecha. Para cerrar antes, pon una fecha que ya pasó y guarda.'
+            : 'Para abrirlas, pon una fecha que aún no llega y guarda.'}</p>
       <div className="form-row">
         <label className="field"><span>Precio por equipo (S/)</span>
           <input type="number" min="0" max="10000" step="0.5" value={form.price} onChange={(e) => set('price', e.target.value)} />
@@ -251,11 +228,11 @@ export default function Settings() {
   // `key` reinicia los formularios tras guardar, cuando ya llegaron los datos nuevos.
   return (
     <>
-      <PageHeader eyebrow="Sistema" title="Configuración" subtitle="Precios, premios, cupos, fecha límite y datos de pago. Los cambios se reflejan en el sitio público." />
+      <PageHeader eyebrow="Sistema" title="Configuración" subtitle="Precios, premios, cupos, fechas de inscripción y datos de pago. Los cambios se reflejan en el sitio público." />
       <div className="grid" style={{ gap: '1rem' }}>
-        <GeneralCard key={`g-${data.version}`} initial={data.settings} games={data.games} onSaved={reload} />
+        <GeneralCard key={`g-${data.version}`} initial={data.settings} onSaved={reload} />
         <div className="grid grid--2">
-          {data.games.map((g) => <GameCard key={`${g.key}-${data.version}`} game={g} onSaved={reload} />)}
+          {data.games.map((g) => <GameCard key={`${g.key}-${data.version}`} game={g} settings={data.settings} onSaved={reload} />)}
         </div>
         {!migration.rows.some((row) => row.version === '006') ? (
           <div className="card"><h2>Bolsa y premios</h2><p>La migración 006 debe estar registrada para editar la bolsa total y los premios. Consulta el historial de versiones.</p></div>
