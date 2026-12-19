@@ -9,7 +9,16 @@ import { ErrorBox, PageHeader, Spinner } from '../components/ui'
 import { money, toLocalInput } from '../lib/format'
 import { publicUrl, removeFile, uploadFile } from '../lib/storage'
 
-function GeneralCard({ initial, onSaved }) {
+// Explica si un juego recibe inscripciones de equipos, igual que lo decide el sitio público.
+function registrationState({ isOpen, deadline, enabled, now }) {
+  if (!deadline) return { open: false, text: 'Cerrada: falta la fecha límite' }
+  if (now > new Date(deadline).getTime()) return { open: false, text: 'Cerrada: ya pasó la fecha' }
+  if (!enabled) return { open: false, text: 'Cerrada: inscripciones desactivadas en el sistema' }
+  if (!isOpen) return { open: false, text: 'Cerrada: la cerraste tú' }
+  return { open: true, text: 'Abierta hasta la fecha límite' }
+}
+
+function GeneralCard({ initial, games, onSaved }) {
   const toast = useToast()
   const [form, setForm] = useState({
     deadline: toLocalInput(initial.registration_deadline),
@@ -18,6 +27,8 @@ function GeneralCard({ initial, onSaved }) {
     contact_whatsapp: initial.contact_whatsapp,
     whatsapp_group_url: initial.whatsapp_group_url ?? '',
   })
+  const [openGames, setOpenGames] = useState(() => Object.fromEntries(games.map((g) => [g.key, g.is_open])))
+  const [now] = useState(() => Date.now())
   const [qrFile, setQrFile] = useState(null)
   const [busy, setBusy] = useState(false)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
@@ -43,9 +54,18 @@ function GeneralCard({ initial, onSaved }) {
         updated_at: new Date().toISOString(),
       }).eq('id', 1).eq('updated_at', initial.updated_at).select('id').single()
       if (error) throw new Error(error.message)
+      // Solo se tocan los juegos cuya casilla cambió.
+      const failed = []
+      for (const game of games.filter((g) => openGames[g.key] !== g.is_open)) {
+        const { error: gameError } = await supabase.from('games').update({
+          is_open: openGames[game.key], updated_at: new Date().toISOString(),
+        }).eq('key', game.key).select('key').single()
+        if (gameError) failed.push(`${game.name} (${gameError.message})`)
+      }
       if (qrFile && initial.yape_qr_path) await removeFile('public-assets', initial.yape_qr_path)
       setQrFile(null)
-      toast.success('Configuración general guardada.')
+      if (failed.length) toast.error(`Se guardó lo demás, pero no la inscripción de: ${failed.join(', ')}. Inténtalo de nuevo.`)
+      else toast.success('Configuración general guardada.')
       onSaved()
     } catch (err) {
       toast.error(err.message)
@@ -66,7 +86,25 @@ function GeneralCard({ initial, onSaved }) {
           <input value={form.contact_whatsapp} maxLength={15} inputMode="tel" onChange={(e) => set('contact_whatsapp', e.target.value)} />
         </label>
       </div>
-      <p className="hint">Las inscripciones de equipos se abren o cierran en la tarjeta de cada juego. Cada sala Free Fire se abre o pausa desde Salas Free Fire y utiliza su propia fecha de cierre.</p>
+      <p className="hint">Cuando pasa la fecha límite, las inscripciones de equipos se cierran solas.</p>
+      <fieldset style={{ border: 0, padding: 0, margin: '.9rem 0' }}>
+        <legend style={{ padding: 0, marginBottom: '.5rem' }}>Juegos con inscripción</legend>
+        {games.map((g) => {
+          const state = registrationState({ isOpen: openGames[g.key], deadline: form.deadline, enabled: initial.registration_open !== false, now })
+          const unsaved = openGames[g.key] !== g.is_open || form.deadline !== toLocalInput(initial.registration_deadline)
+          return (
+            <div key={g.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.5rem .8rem', marginBottom: '.5rem' }}>
+              <label className="check">
+                <input type="checkbox" checked={openGames[g.key]} onChange={(e) => setOpenGames((o) => ({ ...o, [g.key]: e.target.checked }))} />
+                {g.name}
+              </label>
+              <span className={`badge badge--${state.open ? 'approved' : 'rejected'}`}>{state.text}</span>
+              {unsaved && <span className="hint">Falta guardar</span>}
+            </div>
+          )
+        })}
+      </fieldset>
+      <p className="hint">Desmarca un juego solo si quieres cerrarlo antes de la fecha. Las salas Free Fire se abren o pausan desde Salas Free Fire y usan su propia fecha de cierre.</p>
       <div className="form-row">
         <label className="field"><span>Enlace del grupo de WhatsApp (comunidad)</span>
           <input type="url" placeholder="https://chat.whatsapp.com/…" maxLength={120} value={form.whatsapp_group_url} onChange={(e) => set('whatsapp_group_url', e.target.value)} />
@@ -94,7 +132,7 @@ function GeneralCard({ initial, onSaved }) {
 function GameCard({ game, onSaved }) {
   const toast = useToast()
   const [form, setForm] = useState({
-    price: String(game.price), max_teams: String(game.max_teams), is_open: game.is_open,
+    price: String(game.price), max_teams: String(game.max_teams),
     starters: String(game.starters), substitutes: String(game.substitutes),
   })
   const [busy, setBusy] = useState(false)
@@ -113,7 +151,7 @@ function GameCard({ game, onSaved }) {
     setBusy(true)
     try {
       const { error } = await supabase.from('games').update({
-        price, max_teams: max, is_open: form.is_open, starters, substitutes: subs,
+        price, max_teams: max, starters, substitutes: subs,
         updated_at: new Date().toISOString(),
       }).eq('key', game.key)
       if (error) throw new Error(error.message)
@@ -129,10 +167,6 @@ function GameCard({ game, onSaved }) {
   return (
     <form className="card" onSubmit={save}>
       <h2><span className={`tag tag--${game.key}`}>{game.key.toUpperCase()}</span> {game.name}</h2>
-      <label className="check" style={{ marginBottom: '.9rem' }}>
-        <input type="checkbox" checked={form.is_open} onChange={(e) => set('is_open', e.target.checked)} />
-        Inscripciones abiertas para este juego
-      </label>
       <div className="form-row">
         <label className="field"><span>Precio por equipo (S/)</span>
           <input type="number" min="0" max="10000" step="0.5" value={form.price} onChange={(e) => set('price', e.target.value)} />
@@ -188,7 +222,7 @@ export default function Settings() {
       if (!active) return
       const err = s.error || g.error
       if (err) setError(err.message)
-      else setData({ settings: s.data, games: g.data, prizes: p.data, prizesError: p.error, pools: pools.data, poolsError: pools.error })
+      else setData({ version, settings: s.data, games: g.data, prizes: p.data, prizesError: p.error, pools: pools.data, poolsError: pools.error })
     })()
     return () => { active = false }
   }, [version])
@@ -214,14 +248,14 @@ export default function Settings() {
   if (error) return <ErrorBox error={error} />
   if (!data) return <Spinner />
 
-  // `key` fuerza a reiniciar el estado del formulario tras guardar.
+  // `key` reinicia los formularios tras guardar, cuando ya llegaron los datos nuevos.
   return (
     <>
       <PageHeader eyebrow="Sistema" title="Configuración" subtitle="Precios, premios, cupos, fecha límite y datos de pago. Los cambios se reflejan en el sitio público." />
       <div className="grid" style={{ gap: '1rem' }}>
-        <GeneralCard key={`g-${version}`} initial={data.settings} onSaved={reload} />
+        <GeneralCard key={`g-${data.version}`} initial={data.settings} games={data.games} onSaved={reload} />
         <div className="grid grid--2">
-          {data.games.map((g) => <GameCard key={`${g.key}-${version}`} game={g} onSaved={reload} />)}
+          {data.games.map((g) => <GameCard key={`${g.key}-${data.version}`} game={g} onSaved={reload} />)}
         </div>
         {!migration.rows.some((row) => row.version === '006') ? (
           <div className="card"><h2>Bolsa y premios</h2><p>La migración 006 debe estar registrada para editar la bolsa total y los premios. Consulta el historial de versiones.</p></div>
