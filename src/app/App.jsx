@@ -16,7 +16,7 @@ import Team from '../pages/Team'
 import Teams from '../features/standings/Teams'
 import Universities from '../pages/Universities'
 import Live from '../pages/Live'
-import Schedule from '../pages/Schedule'
+import Schedule from '../features/schedule/Schedule'
 import FreeFireRooms from '../features/ff-rooms/FreeFireRooms'
 import Tournaments from '../pages/Tournaments'
 

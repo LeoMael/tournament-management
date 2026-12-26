@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../app/context/ToastContext'
-import { Modal } from '../shared/components/ui'
-import { GAME_LABEL, toLocalInput } from '../shared/lib/format'
+import { supabase } from '../../../shared/lib/supabaseClient'
+import { useToast } from '../../../app/context/ToastContext'
+import { Modal } from '../../../shared/components/ui'
+import { GAME_LABEL, toLocalInput } from '../../../shared/lib/format'
 
 // Evento libre del cronograma (inauguración, descanso, premiación…). `event` null = nuevo.
 export default function EventModal({ event, onClose, onSaved, onDelete }) {

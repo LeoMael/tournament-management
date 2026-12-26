@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../app/context/ToastContext'
-import { ErrorBox, Modal, PageHeader, Spinner } from '../shared/components/ui'
-import QuickAssignModal from '../components/QuickAssignModal'
-import EventModal from '../components/EventModal'
-import ScheduleAgenda from '../components/ScheduleAgenda'
-import { GAME_LABEL, toLocalInput } from '../shared/lib/format'
-import { compareMatches, isBye, isDead, isPassThrough, isThirdPlace, numberMatches, pendingLabel, totalRounds } from '../features/stages/lib/bracket'
-import { groupByDay } from '../lib/schedule'
+import { supabase } from '../../shared/lib/supabaseClient'
+import { useToast } from '../../app/context/ToastContext'
+import { ErrorBox, Modal, PageHeader, Spinner } from '../../shared/components/ui'
+import QuickAssignModal from './components/QuickAssignModal'
+import EventModal from './components/EventModal'
+import ScheduleAgenda from './components/ScheduleAgenda'
+import { GAME_LABEL, toLocalInput } from '../../shared/lib/format'
+import { compareMatches, isBye, isDead, isPassThrough, isThirdPlace, numberMatches, pendingLabel, totalRounds } from '../stages/lib/bracket'
+import { groupByDay } from './lib/schedule'
 
 const TYPE_LABEL = { groups: 'Fase de grupos', single_elim: 'Eliminación directa', battle_royale: 'Battle Royale' }
 
