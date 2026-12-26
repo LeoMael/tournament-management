@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { qualifiedNoticeLink, roomEventDates, stageStartsAt } from '../src/lib/qualifiedWhatsApp.js'
+import { qualifiedNoticeLink, roomEventDates, stageStartsAt } from '../src/features/stages/lib/qualifiedWhatsApp.js'
 
 const stage = { name: 'Gran final', config: { participants: ['t1'] } }
 const team = { id: 't1', team_name: 'Escuadron perrón', captain_whatsapp: '987654321' }

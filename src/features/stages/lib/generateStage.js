@@ -1,4 +1,4 @@
-import { supabase } from '../shared/lib/supabaseClient'
+import { supabase } from '../../../shared/lib/supabaseClient'
 import { drawGroups, roundRobin, singleElimination } from './bracket'
 
 // Crea grupos/cruces/partidas de una fase. Por defecto con sorteo aleatorio (al crear y al re-sortear);

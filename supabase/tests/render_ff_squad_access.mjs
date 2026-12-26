@@ -5,7 +5,7 @@ import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 try {
-  const { default: AccessModal, FfSquadAccessSelectors } = await server.ssrLoadModule('/src/components/FfSquadAccessModal.jsx')
+  const { default: AccessModal, FfSquadAccessSelectors } = await server.ssrLoadModule('/src/features/stages/components/FfSquadAccessModal.jsx')
   const { ToastProvider } = await server.ssrLoadModule('/src/app/context/ToastContext.jsx')
   const stage = { id: 'stage', edition_id: 'edition', game_key: 'ff', type: 'battle_royale', name: 'Clasificatoria', config: { rooms: 2, room_of: { a: 1, b: 2 }, slot_of: { a: 1, b: 1 } } }
   const matches = [1, 2].map((round) => ({ id: `p${round}`, stage_id: 'stage', edition_id: 'edition', round, status: 'scheduled' }))

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { brRoomLabel, groupLabel } from '../src/lib/rooms.js'
-import { squadAccessLink } from '../src/lib/squadWhatsApp.js'
+import { brRoomLabel, groupLabel } from '../src/features/stages/lib/rooms.js'
+import { squadAccessLink } from '../src/features/stages/lib/squadWhatsApp.js'
 
 test('los grupos usan el nombre automático si no se escribió uno', () => {
   assert.equal(groupLabel(1, 3), 'Grupo A')

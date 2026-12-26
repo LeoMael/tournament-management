@@ -5,8 +5,8 @@ import { ErrorBox, Modal, PageHeader, Spinner, StatusBadge } from '../shared/com
 import { GAME_LABEL, money } from '../shared/lib/format'
 import { publicUrl } from '../shared/lib/storage'
 import { computeStandings, currentFfStandings, teamPhases } from '../lib/standings'
-import { isThirdPlace, loserOf, resolveSlots, totalRounds } from '../lib/bracket'
-import { groupLabel, roomOfStage } from '../lib/rooms'
+import { isThirdPlace, loserOf, resolveSlots, totalRounds } from '../features/stages/lib/bracket'
+import { groupLabel, roomOfStage } from '../features/stages/lib/rooms'
 import TeamPrizePayments from '../components/TeamPrizePayments'
 
 async function downloadTeamLogo(url, teamName) {

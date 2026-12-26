@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { squadAiPrompt, squadImportTemplate, parseSquadResultImport, squadImportedDraft } from '../src/lib/squadResultImport.js'
+import { squadAiPrompt, squadImportTemplate, parseSquadResultImport, squadImportedDraft } from '../src/features/stages/lib/squadResultImport.js'
 
 const context = {
   stage: { id: 'phase-a', edition_id: 'edition-a', game_key: 'ff', type: 'battle_royale', name: 'Semifinal', config: { rooms: 2, placement_points: [20, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0], kill_points: 2 } },

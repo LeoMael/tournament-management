@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ErrorBox } from '../shared/components/ui'
+import { ErrorBox } from '../../../shared/components/ui'
 import { parseSquadResultImport, squadImportedDraft } from '../lib/squadResultImport'
 import './SquadResultImport.css'
 

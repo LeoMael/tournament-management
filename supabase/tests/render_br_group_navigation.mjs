@@ -5,7 +5,7 @@ import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 try {
-  const { default: Navigation } = await server.ssrLoadModule('/src/components/BrGroupNavigation.jsx')
+  const { default: Navigation } = await server.ssrLoadModule('/src/features/stages/components/BrGroupNavigation.jsx')
   const stage = { game_key: 'ff', config: { rooms: 2, room_of: { a: 1, b: 1, c: 2 }, br_tiebreak_mode: 'qualifier' } }
   const matches = [{ id: 'p2', round: 2 }, { id: 'p1', round: 1 }]
   const teams = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]

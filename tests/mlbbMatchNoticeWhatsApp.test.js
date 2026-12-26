@@ -5,7 +5,7 @@ import {
   mlbbByeNoticeMessage,
   mlbbMatchNoticeLink,
   mlbbMatchNoticeMessage,
-} from '../src/lib/mlbbMatchNoticeWhatsApp.js'
+} from '../src/features/stages/lib/mlbbMatchNoticeWhatsApp.js'
 import { whatsappLaunchUrl } from '../src/shared/lib/whatsappLaunch.js'
 
 test('aviso de cruce MLBB incluye rival, fecha Perú, aviso de acceso aparte y funciona en web y app', () => {

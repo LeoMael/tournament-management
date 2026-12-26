@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
-import { useToast } from '../app/context/ToastContext'
+import { useToast } from '../../../app/context/ToastContext'
 import { DEFAULT_PLACEMENT_POINTS } from '../lib/bracket'
 
 // Función de normalización solo para comparar en la búsqueda:

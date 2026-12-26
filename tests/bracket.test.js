@@ -20,7 +20,7 @@ import {
   settleBracket,
   singleElimination,
   totalRounds,
-} from '../src/lib/bracket.js'
+} from '../src/features/stages/lib/bracket.js'
 import { teamPhases } from '../src/lib/standings.js'
 
 const makeIds = (n) => Array.from({ length: n }, (_, i) => `team-${i + 1}`)

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compareScoring } from '../src/lib/scoringComparison.js'
-import { DEFAULT_PLACEMENT_POINTS, brPoints } from '../src/lib/bracket.js'
+import { compareScoring } from '../src/features/stages/lib/scoringComparison.js'
+import { DEFAULT_PLACEMENT_POINTS, brPoints } from '../src/features/stages/lib/bracket.js'
 
 const table = () => [
   ...DEFAULT_PLACEMENT_POINTS.map((pts, i) => ({ pos: `${i + 1}.º`, pts: `${pts} pts` })),

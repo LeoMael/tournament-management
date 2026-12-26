@@ -4,8 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 try {
-  const { default: Board } = await server.ssrLoadModule('/src/components/LobbyBoard.jsx')
-  const { default: Champion } = await server.ssrLoadModule('/src/components/ChampionModal.jsx')
+  const { default: Board } = await server.ssrLoadModule('/src/features/stages/components/LobbyBoard.jsx')
+  const { default: Champion } = await server.ssrLoadModule('/src/features/stages/components/ChampionModal.jsx')
   const { ToastProvider } = await server.ssrLoadModule('/src/app/context/ToastContext.jsx')
   const board = renderToStaticMarkup(React.createElement(ToastProvider, null, React.createElement(Board, {
     teams: [{ id: 'a', name: 'Equipo A', slot: 1, players: [] }], placements: { a: '' }, kills: { a: 0 }, absences: { a: true },

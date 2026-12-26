@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import ScoringComparison from './ScoringComparison'
+import ScoringComparison from '../features/stages/components/ScoringComparison'
 
 export default function ScoringStageChecks({ table }) {
   const [snapshot, setSnapshot] = useState({ stages: null, error: '' })

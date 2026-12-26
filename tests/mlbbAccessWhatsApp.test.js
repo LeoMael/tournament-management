@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mlbbAccessLink } from '../src/lib/mlbbAccessWhatsApp.js'
+import { mlbbAccessLink } from '../src/features/stages/lib/mlbbAccessWhatsApp.js'
 import { whatsappLaunchUrl } from '../src/shared/lib/whatsappLaunch.js'
 
 const payload = {

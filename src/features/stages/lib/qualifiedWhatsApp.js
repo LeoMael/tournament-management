@@ -1,4 +1,4 @@
-import { whatsappPhone } from '../shared/lib/soloWhatsApp.js'
+import { whatsappPhone } from '../../../shared/lib/soloWhatsApp.js'
 
 // Fecha de inicio de la fase según sus partidas: la programada más temprana.
 export function stageStartsAt(matches) {

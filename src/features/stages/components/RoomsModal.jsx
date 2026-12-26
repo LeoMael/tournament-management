@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Modal } from '../shared/components/ui'
+import { Modal } from '../../../shared/components/ui'
 import { ROOM_SIZE, distributeRooms, resolveSlots, roomsNeeded } from '../lib/bracket'
 import { GROUP_NAME_MAX, defaultGroupLabel, groupLabel } from '../lib/rooms'
 

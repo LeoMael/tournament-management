@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../app/context/ToastContext'
-import { Modal } from '../shared/components/ui'
+import { supabase } from '../../../shared/lib/supabaseClient'
+import { useToast } from '../../../app/context/ToastContext'
+import { Modal } from '../../../shared/components/ui'
 import { generateStage } from '../lib/generateStage'
 import { distributeRooms, resolveSlots, roomsNeeded } from '../lib/bracket'
 import { groupLabel, roomOfStage } from '../lib/rooms'
-import { compareBattleRoyale } from '../lib/standings'
+import { compareBattleRoyale } from '../../../lib/standings'
 
 // Continuar desde una fase Battle Royale: se tocan los equipos que pasan a una nueva fase Battle Royale con
 // sus propias partidas. Si la fase tiene varias salas, cada una tiene su tabla y pasan los mejores de cada sala.

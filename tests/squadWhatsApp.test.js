@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { squadAccessLink } from '../src/lib/squadWhatsApp.js'
+import { squadAccessLink } from '../src/features/stages/lib/squadWhatsApp.js'
 
 const context = {
   stage: { id: 'stage-a', edition_id: 'edition-a', game_key: 'ff', type: 'battle_royale', name: 'Final', config: { rooms: 2, participants: ['team-a'], room_of: { 'team-a': 2 } } },

@@ -5,8 +5,8 @@ import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 try {
-  const { MlbbAccessControls } = await server.ssrLoadModule('/src/components/MlbbMatchAccess.jsx')
-  const { default: MatchCard } = await server.ssrLoadModule('/src/components/MatchCard.jsx')
+  const { MlbbAccessControls } = await server.ssrLoadModule('/src/features/stages/components/MlbbMatchAccess.jsx')
+  const { default: MatchCard } = await server.ssrLoadModule('/src/features/stages/components/MatchCard.jsx')
   const payload = {
     match: { id: 'm', team_a: 'a', team_b: 'b', stage_name: 'Eliminatoria', best_of: 1 },
     access: { for_current_teams: true, revision: 'rev', game_room_id: '123', room_password: 'clave' },

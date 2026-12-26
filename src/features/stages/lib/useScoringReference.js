@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
+import { supabase } from '../../../shared/lib/supabaseClient'
 
 export function useScoringReference() {
   const [reference, setReference] = useState({ table: null, error: '' })

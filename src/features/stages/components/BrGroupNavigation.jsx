@@ -1,5 +1,5 @@
 import { brRoomLabel, lobbyState, roomState, STATE_LABEL } from '../lib/rooms'
-import { shortDateTime } from '../shared/lib/format'
+import { shortDateTime } from '../../../shared/lib/format'
 
 export default function BrGroupNavigation({ stage, matches, results, teams, view, onSelect, busy, onAddLobby, onDeleteLobby }) {
   const rooms = Number(stage.config?.rooms) || 1

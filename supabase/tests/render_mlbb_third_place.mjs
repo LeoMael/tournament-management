@@ -5,9 +5,9 @@ import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 try {
-  const { default: StagePreview } = await server.ssrLoadModule('/src/components/StagePreview.jsx')
-  const { default: RoundFormat } = await server.ssrLoadModule('/src/components/RoundFormat.jsx')
-  const { default: BracketView } = await server.ssrLoadModule('/src/components/BracketView.jsx')
+  const { default: StagePreview } = await server.ssrLoadModule('/src/features/stages/components/StagePreview.jsx')
+  const { default: RoundFormat } = await server.ssrLoadModule('/src/features/stages/components/RoundFormat.jsx')
+  const { default: BracketView } = await server.ssrLoadModule('/src/features/stages/components/BracketView.jsx')
 
   const previewHtml = renderToStaticMarkup(React.createElement(StagePreview, {
     type: 'single_elim',
