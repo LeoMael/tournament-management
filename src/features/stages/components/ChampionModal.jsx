@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Modal } from '../../../shared/components/ui'
-import { compareBattleRoyale } from '../../../lib/standings'
+import { compareBattleRoyale } from '../../standings/lib/standings'
 
 // Confirmar podio de ganadores (Top 3) de una fase Battle Royale.
 // Viene preseleccionado el top 3 según los puntos de la tabla; el admin puede confirmar o ajustar.

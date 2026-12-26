@@ -1,13 +1,13 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../app/context/ToastContext'
-import { ErrorBox, Modal, PageHeader, Spinner, StatusBadge } from '../shared/components/ui'
-import { GAME_LABEL, money } from '../shared/lib/format'
-import { publicUrl } from '../shared/lib/storage'
-import { computeStandings, currentFfStandings, teamPhases } from '../lib/standings'
-import { isThirdPlace, loserOf, resolveSlots, totalRounds } from '../features/stages/lib/bracket'
-import { groupLabel, roomOfStage } from '../features/stages/lib/rooms'
-import TeamPrizePayments from '../components/TeamPrizePayments'
+import { supabase } from '../../shared/lib/supabaseClient'
+import { useToast } from '../../app/context/ToastContext'
+import { ErrorBox, Modal, PageHeader, Spinner, StatusBadge } from '../../shared/components/ui'
+import { GAME_LABEL, money } from '../../shared/lib/format'
+import { publicUrl } from '../../shared/lib/storage'
+import { computeStandings, currentFfStandings, teamPhases } from './lib/standings'
+import { isThirdPlace, loserOf, resolveSlots, totalRounds } from '../stages/lib/bracket'
+import { groupLabel, roomOfStage } from '../stages/lib/rooms'
+import TeamPrizePayments from './components/TeamPrizePayments'
 
 async function downloadTeamLogo(url, teamName) {
   try {

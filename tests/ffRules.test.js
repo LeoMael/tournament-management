@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { battleRoyaleTotals, compareBattleRoyale, currentFfStandings } from '../src/lib/standings.js'
+import { battleRoyaleTotals, compareBattleRoyale, currentFfStandings } from '../src/features/standings/lib/standings.js'
 import { DEFAULT_PLACEMENT_POINTS, brPoints } from '../src/features/stages/lib/bracket.js'
 
 const teams = [{ id: 'a', team_name: 'A', status: 'approved' }, { id: 'b', team_name: 'B', status: 'approved' }]

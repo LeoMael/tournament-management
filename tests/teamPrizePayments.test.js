@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { teamPrizeNoticeLink, teamPrizeTotals } from '../src/lib/teamPrizePayments.js'
+import { teamPrizeNoticeLink, teamPrizeTotals } from '../src/features/standings/lib/teamPrizePayments.js'
 
 const settlement = { id: 'batch', edition_id: 'edition', game_key: 'ff', edition_name: 'Torneo & Final' }
 const payment = { settlement_id: 'batch', edition_id: 'edition', registration_id: 'team', place: 1, team_name: 'Wolves & Ñ', prize_yape_phone: '912345678', amount: '100.50', paid_at: '2026-11-15T15:00:00Z' }

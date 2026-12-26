@@ -21,7 +21,7 @@ import {
   singleElimination,
   totalRounds,
 } from '../src/features/stages/lib/bracket.js'
-import { teamPhases } from '../src/lib/standings.js'
+import { teamPhases } from '../src/features/standings/lib/standings.js'
 
 const makeIds = (n) => Array.from({ length: n }, (_, i) => `team-${i + 1}`)
 const toDbMatches = (rows) => rows.map((m, i) => ({
