@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { validPoolAmount } from '../lib/prizeValidation'
 

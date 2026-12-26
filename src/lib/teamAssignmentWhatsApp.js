@@ -1,4 +1,4 @@
-import { whatsappPhone } from './soloWhatsApp.js'
+import { whatsappPhone } from '../shared/lib/soloWhatsApp.js'
 
 export function teamAssignmentLink(context) {
   const phone = whatsappPhone(context?.whatsapp)

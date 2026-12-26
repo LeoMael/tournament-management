@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Modal } from './ui'
+import { Modal } from '../shared/components/ui'
 import SquadRoomAccess from './SquadRoomAccess'
 import { resolveSlots } from '../lib/bracket'
 import { brRoomLabel, roomOfStage, roomState, STATE_LABEL } from '../lib/rooms'

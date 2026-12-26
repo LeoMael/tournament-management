@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ErrorBox } from './ui'
+import { ErrorBox } from '../shared/components/ui'
 import { ffResultPayload, ffEarnings } from '../lib/ffRoomResults'
-import { money } from '../lib/format'
+import { money } from '../shared/lib/format'
 import FfRoomImport from './FfRoomImport'
 
 export default function FfRoomResults({ kind, room, people, visibleIds, results, prizes, busy, onSave, onDirty }) {

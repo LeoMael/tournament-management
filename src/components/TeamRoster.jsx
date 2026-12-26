@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../context/ToastContext'
-import { ErrorBox, Spinner } from './ui'
+import { ErrorBox, Spinner } from '../shared/components/ui'
 import { cleanNickname, newPlayerId, nextRosterSlot } from '../lib/teamRosterAdd'
 
 export default function TeamRoster({ registration, players, canEdit, busy, onBusyChange, onPlayersChange, onChanged }) {

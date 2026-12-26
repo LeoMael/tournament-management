@@ -1,4 +1,4 @@
-import { GAME_LABEL } from '../lib/format'
+import { GAME_LABEL } from '../shared/lib/format'
 import { limaDayLabel, limaTime } from '../lib/schedule'
 
 const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1)

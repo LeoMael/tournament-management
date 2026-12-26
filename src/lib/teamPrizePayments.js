@@ -1,4 +1,4 @@
-import { whatsappPhone } from './soloWhatsApp.js'
+import { whatsappPhone } from '../shared/lib/soloWhatsApp.js'
 
 export function teamPrizeTotals(payments) {
   let total = 0, paid = 0, deliveriesPending = 0

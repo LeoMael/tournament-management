@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { storedWhatsAppTarget, setWhatsAppTarget, WHATSAPP_TARGET_KEY } from '../src/lib/whatsappPreference.js'
+import { storedWhatsAppTarget, setWhatsAppTarget, WHATSAPP_TARGET_KEY } from '../src/shared/lib/whatsappPreference.js'
 
 const storage = (values = {}) => ({ getItem(key) { return values[key] ?? null }, setItem(key, value) { values[key] = value } })
 

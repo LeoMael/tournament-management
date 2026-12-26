@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { ErrorBox } from './ui'
+import { ErrorBox } from '../shared/components/ui'
 import './TeamListVisibility.css'
 
 export default function TeamListVisibility() {

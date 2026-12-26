@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Modal, ErrorBox } from './ui'
+import { Modal, ErrorBox } from '../shared/components/ui'
 import { FF_ROOM_KINDS, ffRoomDraft } from '../lib/ffRooms'
-import { toLocalInput } from '../lib/format'
+import { toLocalInput } from '../shared/lib/format'
 
 export default function FfRoomForm({ kind, room, prizes = [], busy, onClose, onSave }) {
   const config = FF_ROOM_KINDS[kind]

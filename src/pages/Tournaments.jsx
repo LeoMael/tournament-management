@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import '../tournament-modules.css'
-import { supabase } from '../supabaseClient'
-import { ErrorBox, Modal, PageHeader, Spinner } from '../components/ui'
+import '../styles/tournament-modules.css'
+import { supabase } from '../shared/lib/supabaseClient'
+import { ErrorBox, Modal, PageHeader, Spinner } from '../shared/components/ui'
 import { useToast } from '../context/ToastContext'
-import { dateTime } from '../lib/format'
-import { uploadFile, publicUrl, signedReceiptUrl } from '../lib/storage'
-import { allRows, rpc, MIGRATION_MESSAGE } from '../lib/tournamentModules'
+import { dateTime } from '../shared/lib/format'
+import { uploadFile, publicUrl, signedReceiptUrl } from '../shared/lib/storage'
+import { allRows, rpc, MIGRATION_MESSAGE } from '../shared/lib/tournamentModules'
 
 const SOURCES = {
   duo_rooms: 'Salas Dúo', duo_room_prizes: 'Premios por Top Dúo',

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Modal } from './ui'
+import { Modal } from '../shared/components/ui'
 import { autoSchedule } from '../lib/schedule'
-import { toLocalInput } from '../lib/format'
+import { toLocalInput } from '../shared/lib/format'
 
 // Asignación rápida: reparte horas a los partidos pendientes de una fase por orden de ronda.
 // Muestra cómo quedarían las horas y, al aplicar, las devuelve para guardarlas.

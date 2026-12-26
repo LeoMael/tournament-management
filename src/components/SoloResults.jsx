@@ -1,4 +1,4 @@
-import { money } from '../lib/format'
+import { money } from '../shared/lib/format'
 
 export default function SoloResults({ room, people, results, busy, onChange }) {
   const playing = room.status === 'playing'

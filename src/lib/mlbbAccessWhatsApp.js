@@ -1,4 +1,4 @@
-import { whatsappPhone } from './soloWhatsApp.js'
+import { whatsappPhone } from '../shared/lib/soloWhatsApp.js'
 
 export function mlbbAccessLink(payload, teamId) {
   const match = payload?.match, access = payload?.access, teams = payload?.teams

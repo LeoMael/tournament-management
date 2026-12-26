@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mlbbAccessLink } from '../src/lib/mlbbAccessWhatsApp.js'
-import { whatsappLaunchUrl } from '../src/lib/whatsappLaunch.js'
+import { whatsappLaunchUrl } from '../src/shared/lib/whatsappLaunch.js'
 
 const payload = {
   match: { id: 'match', team_a: 'a', team_b: 'b', stage_name: 'Eliminatorias', best_of: 3, scheduled_at: '2026-11-28T23:00:00Z' },

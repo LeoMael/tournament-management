@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { ErrorBox, Modal, PageHeader, Spinner } from '../components/ui'
-import { dateTime } from '../lib/format'
+import { ErrorBox, Modal, PageHeader, Spinner } from '../shared/components/ui'
+import { dateTime } from '../shared/lib/format'
 import { ROLE_LABEL } from '../lib/permissions'
 
 const ROLE_HELP = {

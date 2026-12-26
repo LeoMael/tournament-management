@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { prizeYapePhone } from '../src/lib/soloPhones.js'
+import { prizeYapePhone } from '../src/shared/lib/soloPhones.js'
 import { soloPhones } from '../src/lib/soloExports.js'
-import { soloAccessLink, soloConfirmationLink } from '../src/lib/soloWhatsApp.js'
+import { soloAccessLink, soloConfirmationLink } from '../src/shared/lib/soloWhatsApp.js'
 
 test('premios, mensajes y Excel usan el teléfono correspondiente, aunque sean diferentes', () => {
   const person = { id: 'a', status: 'approved', slot: 1, nickname: 'Jugador', whatsapp: '987654321', prize_yape_phone: '912345678' }

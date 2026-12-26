@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ErrorBox, Modal } from './ui'
-import { toLocalInput } from '../lib/format'
+import { ErrorBox, Modal } from '../shared/components/ui'
+import { toLocalInput } from '../shared/lib/format'
 
 export default function SoloScheduleForm({ room, busy, onClose, onSave }) {
   const [name, setName] = useState(room.name)

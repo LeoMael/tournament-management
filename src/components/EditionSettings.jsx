@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import '../tournament-modules.css'
-import { supabase } from '../supabaseClient'
+import '../styles/tournament-modules.css'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../context/ToastContext'
-import { ErrorBox, Modal } from './ui'
-import { rpc, MIGRATION_MESSAGE } from '../lib/tournamentModules'
+import { ErrorBox, Modal } from '../shared/components/ui'
+import { rpc, MIGRATION_MESSAGE } from '../shared/lib/tournamentModules'
 
 export default function EditionSettings() {
   const toast = useToast()

@@ -1,5 +1,5 @@
 import { useToast } from '../context/ToastContext'
-import { prizeYapePhone } from '../lib/soloPhones'
+import { prizeYapePhone } from '../shared/lib/soloPhones'
 
 export default function SoloPaymentRecipient({ person, kind }) {
   const toast = useToast()

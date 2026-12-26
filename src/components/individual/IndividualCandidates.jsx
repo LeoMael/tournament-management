@@ -1,13 +1,13 @@
-import WhatsAppLink from '../WhatsAppLink'
+import WhatsAppLink from '../../shared/components/WhatsAppLink'
 import { useRef, useState } from 'react'
-import { supabase } from '../../supabaseClient'
+import { supabase } from '../../shared/lib/supabaseClient'
 import { useToast } from '../../context/ToastContext'
-import { Modal } from '../ui'
+import { Modal } from '../../shared/components/ui'
 import DeleteIndividualModal from './DeleteIndividualModal'
 import { useAuth } from '../../context/AuthContext'
-import { signedReceiptUrl, uploadFile } from '../../lib/storage'
+import { signedReceiptUrl, uploadFile } from '../../shared/lib/storage'
 import { INDIVIDUAL_STATUS, REVIEW_TRANSITIONS, canDeleteIndividual } from '../../lib/individuals'
-import { dateTime, GAME_LABEL, money, whatsappUrl } from '../../lib/format'
+import { dateTime, GAME_LABEL, money, whatsappUrl } from '../../shared/lib/format'
 
 const badge = (status) => ['pending', 'refund_pending'].includes(status) ? 'pending' : ['approved', 'registered'].includes(status) ? 'approved' : status === 'rejected' ? 'rejected' : 'withdrawn'
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { logoZip, prepareTeamLogoZip, safeZipName, teamLogoFilename } from '../src/lib/teamLogoExports.js'
+import { logoZip, prepareTeamLogoZip, safeZipName, teamLogoFilename } from '../src/shared/lib/teamLogoExports.js'
 
 // Lee entradas STORE del ZIP y comprueba su directorio, sin depender de la UI.
 function unzip(bytes) {

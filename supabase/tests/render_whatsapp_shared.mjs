@@ -8,12 +8,12 @@ let selected = 'app'
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', plugins: [{
   name: 'whatsapp-preference-test', enforce: 'pre',
   transform(code, id) {
-    if (id.endsWith('/src/lib/whatsappPreference.js')) return code.replace("() => 'web'", "() => globalThis.__whatsappRenderTarget")
+    if (id.endsWith('/src/shared/lib/whatsappPreference.js')) return code.replace("() => 'web'", "() => globalThis.__whatsappRenderTarget")
   },
 }] })
 try {
-  const { default: Link } = await server.ssrLoadModule('/src/components/WhatsAppLink.jsx')
-  const { default: Picker } = await server.ssrLoadModule('/src/components/WhatsAppTargetPicker.jsx')
+  const { default: Link } = await server.ssrLoadModule('/src/shared/components/WhatsAppLink.jsx')
+  const { default: Picker } = await server.ssrLoadModule('/src/shared/components/WhatsAppTargetPicker.jsx')
   const { SoloWhatsAppButton } = await server.ssrLoadModule('/src/components/SoloRoomAccess.jsx')
   const { default: Confirm } = await server.ssrLoadModule('/src/components/TeamConfirmationButton.jsx')
   const { ToastProvider } = await server.ssrLoadModule('/src/context/ToastContext.jsx')

@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient'
+import { supabase } from './supabaseClient'
 import { extFromFile, uuid } from './format'
 
 const LIMITS = { 'public-assets': 20 * 1024 * 1024, 'team-logos': 5 * 1024 * 1024, receipts: 5 * 1024 * 1024 }

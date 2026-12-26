@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import ScoringComparison from './ScoringComparison'
 
 export default function ScoringStageChecks({ table }) {

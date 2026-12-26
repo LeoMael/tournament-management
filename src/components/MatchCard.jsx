@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { shortDateTime } from '../lib/format'
+import { shortDateTime } from '../shared/lib/format'
 
 // Cruce con el resultado cargado ahí mismo:
 //  - BO1: un clic en el equipo ganador.

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../context/ToastContext'
-import { ErrorBox, PageHeader, Spinner } from '../components/ui'
-import { GAME_LABEL } from '../lib/format'
-import { publicUrl, removeFile, uploadFile } from '../lib/storage'
+import { ErrorBox, PageHeader, Spinner } from '../shared/components/ui'
+import { GAME_LABEL } from '../shared/lib/format'
+import { publicUrl, removeFile, uploadFile } from '../shared/lib/storage'
 import ScoringStageChecks from '../components/ScoringStageChecks'
 
 const uid = () => crypto.randomUUID()

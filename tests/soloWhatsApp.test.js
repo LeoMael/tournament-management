@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { whatsappPhone, soloAccessLink, soloConfirmationLink, soloWhatsAppAction, soloPaymentNoticeLink } from '../src/lib/soloWhatsApp.js'
+import { whatsappPhone, soloAccessLink, soloConfirmationLink, soloWhatsAppAction, soloPaymentNoticeLink } from '../src/shared/lib/soloWhatsApp.js'
 
 test('normaliza móvil peruano y conserva prefijos internacionales', () => {
   assert.equal(whatsappPhone('987 654 321'), '51987654321')

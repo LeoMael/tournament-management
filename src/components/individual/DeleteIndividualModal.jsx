@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import { supabase } from '../../supabaseClient'
+import { supabase } from '../../shared/lib/supabaseClient'
 import { useToast } from '../../context/ToastContext'
-import { Modal } from '../ui'
-import { GAME_LABEL } from '../../lib/format'
+import { Modal } from '../../shared/components/ui'
+import { GAME_LABEL } from '../../shared/lib/format'
 import { INDIVIDUAL_STATUS } from '../../lib/individuals'
 
 export default function DeleteIndividualModal({ person, onClose, onChanged }) {

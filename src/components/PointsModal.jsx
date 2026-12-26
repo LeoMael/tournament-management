@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Modal } from './ui'
+import { Modal } from '../shared/components/ui'
 import PointsEditor from './PointsEditor'
 import { DEFAULT_PLACEMENT_POINTS } from '../lib/bracket'
 import ScoringComparison from './ScoringComparison'

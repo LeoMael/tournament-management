@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../context/ToastContext'
-import { dateTime } from '../lib/format'
+import { dateTime } from '../shared/lib/format'
 import { brRoomLabel } from '../lib/rooms'
 import { compareMatches, isThirdPlace } from '../lib/bracket'
-import { ErrorBox } from './ui'
+import { ErrorBox } from '../shared/components/ui'
 
 export default function AssignmentScheduleLinks({ stage, matches, teamName }) {
   const toast = useToast()

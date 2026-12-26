@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../supabaseClient'
-import { dateTime } from '../lib/format'
-import { ErrorBox, PageHeader, Spinner } from '../components/ui'
+import { supabase } from '../shared/lib/supabaseClient'
+import { dateTime } from '../shared/lib/format'
+import { ErrorBox, PageHeader, Spinner } from '../shared/components/ui'
 
 function summarize(row) {
   if (row.op === 'INSERT') return 'Creado'

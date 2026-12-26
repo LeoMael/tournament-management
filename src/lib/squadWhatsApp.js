@@ -1,4 +1,4 @@
-import { whatsappPhone } from './soloWhatsApp.js'
+import { whatsappPhone } from '../shared/lib/soloWhatsApp.js'
 import { brRoomLabel, customGroupName } from './rooms.js'
 
 export function squadAccessLink({ stage, match, room, team, slot, access, closed = false }) {

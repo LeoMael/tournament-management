@@ -1,4 +1,4 @@
-import { whatsappPhone } from './soloWhatsApp.js'
+import { whatsappPhone } from '../shared/lib/soloWhatsApp.js'
 
 const GAME_NAMES = { mlbb: 'Mobile Legends: Bang Bang', ff: 'Free Fire' }
 

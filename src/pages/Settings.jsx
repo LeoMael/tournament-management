@@ -3,12 +3,12 @@ import PrizeSettings from '../components/PrizeSettings'
 import MigrationHistory from '../components/MigrationHistory'
 import { migrationStatus } from '../lib/migrations'
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../context/ToastContext'
-import { ErrorBox, PageHeader, Spinner } from '../components/ui'
-import { money, toLocalInput } from '../lib/format'
+import { ErrorBox, PageHeader, Spinner } from '../shared/components/ui'
+import { money, toLocalInput } from '../shared/lib/format'
 import { gameDeadline, registrationState } from '../lib/registrationState'
-import { publicUrl, removeFile, uploadFile } from '../lib/storage'
+import { publicUrl, removeFile, uploadFile } from '../shared/lib/storage'
 
 function GeneralCard({ initial, onSaved }) {
   const toast = useToast()

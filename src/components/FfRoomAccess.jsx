@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ErrorBox } from './ui'
+import { ErrorBox } from '../shared/components/ui'
 import './SoloRoomAccess.css'
 
 export default function FfRoomAccess({ access, busy, onSave, onEditing }) {

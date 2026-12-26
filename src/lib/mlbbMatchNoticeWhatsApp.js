@@ -1,4 +1,4 @@
-import { whatsappPhone } from './soloWhatsApp.js'
+import { whatsappPhone } from '../shared/lib/soloWhatsApp.js'
 
 const LLAVES_URL = 'https://ragnarokseries.games/resultados'
 

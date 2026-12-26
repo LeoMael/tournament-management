@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { whatsappLaunchUrl, prepareWhatsAppLaunch } from '../src/lib/whatsappLaunch.js'
+import { whatsappLaunchUrl, prepareWhatsAppLaunch } from '../src/shared/lib/whatsappLaunch.js'
 
 const message = 'Hola, ★Jugador★.\n*TU SLOT ASIGNADO: 07*\nID: 12345\nContraseña: a&b + ✓'
 const web = 'https://wa.me/51930475802?text=' + encodeURIComponent(message)

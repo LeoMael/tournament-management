@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ErrorBox, Modal } from './ui'
+import { ErrorBox, Modal } from '../shared/components/ui'
 import { parseSoloResultImport, soloImportedDraft, soloImportPreviewRows } from '../lib/soloResultImport'
 import { soloImportTemplate } from '../lib/soloExports'
-import { money } from '../lib/format'
+import { money } from '../shared/lib/format'
 
 export default function SoloResultImport({ room, people, hasDraft, busy, onClose, onImport }) {
   const [text, setText] = useState(''), [error, setError] = useState('')

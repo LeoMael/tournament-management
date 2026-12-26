@@ -1,9 +1,9 @@
-import { useWhatsAppTarget } from '../lib/whatsappPreference'
+import { useWhatsAppTarget } from '../shared/lib/whatsappPreference'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../context/ToastContext'
-import { Modal, ErrorBox } from './ui'
-import { prepareWhatsAppLaunch } from '../lib/whatsappLaunch'
+import { Modal, ErrorBox } from '../shared/components/ui'
+import { prepareWhatsAppLaunch } from '../shared/lib/whatsappLaunch'
 import { mlbbAccessLink } from '../lib/mlbbAccessWhatsApp'
 
 export default function MlbbMatchAccess({ stage, match, onClose }) {

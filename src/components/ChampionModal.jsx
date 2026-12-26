@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Modal } from './ui'
+import { Modal } from '../shared/components/ui'
 import { compareBattleRoyale } from '../lib/standings'
 
 // Confirmar podio de ganadores (Top 3) de una fase Battle Royale.

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../supabaseClient'
+import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../context/ToastContext'
 import { teamConfirmationLink } from '../lib/teamWhatsApp'
-import { whatsappLaunchUrl } from '../lib/whatsappLaunch'
-import { useWhatsAppTarget } from '../lib/whatsappPreference'
+import { whatsappLaunchUrl } from '../shared/lib/whatsappLaunch'
+import { useWhatsAppTarget } from '../shared/lib/whatsappPreference'
 
 function ConfirmationButton({ reg, busy = false, whatsappTarget, label = 'Confirmar inscripción', refreshCounter = true }) {
   const [preferredTarget] = useWhatsAppTarget()
