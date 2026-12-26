@@ -18,6 +18,24 @@ Panel de administración (React + Vite + Supabase) para el torneo RAGNAROK U-Ser
 - **Torneos anteriores**: consulta histórica y publicación opcional. Configuración permite archivar la edición completa y preparar la siguiente.
 - **Auditoría**: historial de cambios.
 
+## Organización de carpetas
+El código se agrupa por tema: todo lo de una pantalla vive junto.
+
+- `src/app/`: armazón del panel (rutas, menú, login, permisos, tema y contextos).
+- `src/features/`: una carpeta por tema.
+  - `registrations/` Equipos inscritos · `ff-rooms/` Salas Free Fire · `stages/` Grupos y llaves · `standings/` Clasificación y premios
+  - `schedule/` Cronograma · `live/` En vivo · `individuals/` Jugadores sin equipo · `content/` Contenido del sitio · `universities/` Universidades y carreras
+  - `editions/` Torneos anteriores y cierre de edición · `settings/` Configuración · `users/` Usuarios del panel (`Team.jsx`) · `audit/` Auditoría
+- `src/shared/`: piezas que usan dos o más temas (interfaz común, WhatsApp, archivos, formatos, cliente de Supabase).
+- `src/styles/`: hojas de estilo globales.
+
+Dónde va un archivo nuevo:
+1. Si lo usa un solo tema, va en la carpeta de ese tema: la página en la raíz, sus piezas en `components/` y la lógica en `lib/`. Los temas con pocos archivos no necesitan subcarpetas.
+2. Si lo usan varios temas pero pertenece claramente a uno, se queda en ese (por ejemplo, `bracket.js` en `stages/lib/`).
+3. Solo si lo usan varios y no es de ninguno, va en `shared/`. `shared/` no importa nada de `app/` ni de `features/`.
+
+No pongas en la misma carpeta dos archivos que solo se distingan por la mayúscula (`Schedule.jsx` y `schedule.js`): Windows los confunde al importarlos sin extensión.
+
 ## Roles
 `admin` (todo), `editor` (solo Contenido) y `revisor_arbitro` (Inscripciones + Grupos y llaves). Definidos en `src/app/permissions.js` y aplicados en la base por RLS.
 
