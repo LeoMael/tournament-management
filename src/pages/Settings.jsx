@@ -7,7 +7,7 @@ import { supabase } from '../shared/lib/supabaseClient'
 import { useToast } from '../app/context/ToastContext'
 import { ErrorBox, PageHeader, Spinner } from '../shared/components/ui'
 import { money, toLocalInput } from '../shared/lib/format'
-import { gameDeadline, registrationState } from '../lib/registrationState'
+import { gameDeadline, registrationState } from '../features/registrations/lib/registrationState'
 import { publicUrl, removeFile, uploadFile } from '../shared/lib/storage'
 
 function GeneralCard({ initial, onSaved }) {

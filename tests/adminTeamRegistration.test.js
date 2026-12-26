@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildAdminTeam, emptyPlayers, playerRole } from '../src/lib/adminTeamRegistration.js'
+import { buildAdminTeam, emptyPlayers, playerRole } from '../src/features/registrations/lib/adminTeamRegistration.js'
 
 const ff = { key: 'ff', name: 'Free Fire', price: 15, starters: 4, substitutes: 1 }
 const form = {

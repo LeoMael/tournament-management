@@ -6,7 +6,7 @@ import ThemeToggle from './ThemeToggle'
 import WhatsAppTargetPicker from '../shared/components/WhatsAppTargetPicker'
 import { ROLE_LABEL, canAccess } from './permissions'
 import { activateMobileMenu } from './mobileMenu'
-import { registrationState } from '../lib/registrationState'
+import { registrationState } from '../features/registrations/lib/registrationState'
 
 const mobileQuery = '(max-width: 880px)'
 const subscribeMobile = (listener) => {

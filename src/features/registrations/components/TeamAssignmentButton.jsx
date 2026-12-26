@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../app/context/ToastContext'
-import { prepareWhatsAppLaunch } from '../shared/lib/whatsappLaunch'
-import { useWhatsAppTarget } from '../shared/lib/whatsappPreference'
+import { supabase } from '../../../shared/lib/supabaseClient'
+import { useToast } from '../../../app/context/ToastContext'
+import { prepareWhatsAppLaunch } from '../../../shared/lib/whatsappLaunch'
+import { useWhatsAppTarget } from '../../../shared/lib/whatsappPreference'
 import { teamAssignmentLink } from '../lib/teamAssignmentWhatsApp'
-import { dateTime } from '../shared/lib/format'
+import { dateTime } from '../../../shared/lib/format'
 
 export default function TeamAssignmentButton({ registration, assignments, whatsappTarget, busy }) {
   const [preferredTarget] = useWhatsAppTarget()

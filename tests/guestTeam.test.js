@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canToggleGuest, isGuestTeam } from '../src/lib/guestTeam.js'
+import { canToggleGuest, isGuestTeam } from '../src/features/registrations/lib/guestTeam.js'
 
 const team = { registration_origin: 'team', status: 'approved', amount_due: 15 }
 

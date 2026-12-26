@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
+import { supabase } from '../../../shared/lib/supabaseClient'
 
 export function useTeamAssignments(editionId) {
   const [snapshot, setSnapshot] = useState({ items: [], error: '', loading: true })

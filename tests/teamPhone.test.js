@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_PHONE_COUNTRY, PHONE_COUNTRIES, teamWhatsappLabel, teamWhatsappValue, validTeamWhatsapp } from '../src/lib/teamPhone.js'
+import { DEFAULT_PHONE_COUNTRY, PHONE_COUNTRIES, teamWhatsappLabel, teamWhatsappValue, validTeamWhatsapp } from '../src/features/registrations/lib/teamPhone.js'
 
 test('Perú es el país por defecto y se guarda igual que antes (9 dígitos)', () => {
   assert.equal(DEFAULT_PHONE_COUNTRY, 'PE')

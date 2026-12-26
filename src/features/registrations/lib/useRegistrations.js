@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
+import { supabase } from '../../../shared/lib/supabaseClient'
 import { readRegistrations, registrationLoader, watchRegistrations } from './registrationRefresh'
 
 export function useRegistrations(paused) {

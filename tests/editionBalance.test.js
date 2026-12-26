@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { editionBalance, loadEditionBalance } from '../src/lib/editionBalance.js'
+import { editionBalance, loadEditionBalance } from '../src/features/registrations/lib/editionBalance.js'
 
 const row = (rest = {}) => ({ id: '1', edition_id: 'current', game_key: 'ff', ...rest })
 const input = { editionId: 'current', registrations: [], individuals: [], settlements: [row({ id: 'ff-batch' }), row({ id: 'mlbb-batch', game_key: 'mlbb' })], payments: [] }

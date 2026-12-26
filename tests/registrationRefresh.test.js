@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { setImmediate } from 'node:timers'
-import { readRegistrations, registrationLoader, watchRegistrations } from '../src/lib/registrationRefresh.js'
+import { readRegistrations, registrationLoader, watchRegistrations } from '../src/features/registrations/lib/registrationRefresh.js'
 
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no }); return { promise, resolve, reject } }
 const tick = () => new Promise((resolve) => setImmediate(resolve))

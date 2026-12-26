@@ -5,7 +5,7 @@ import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 try {
-  const { TeamListVisibilityControls } = await server.ssrLoadModule('/src/components/TeamListVisibility.jsx')
+  const { TeamListVisibilityControls } = await server.ssrLoadModule('/src/features/registrations/components/TeamListVisibility.jsx')
   const render = (props) => renderToStaticMarkup(React.createElement(TeamListVisibilityControls, { busy: false, error: '', onChange() {}, onRetry() {}, ...props }))
   const snapshot = { editionId: 'edition', games: [{ key: 'ff', name: 'Free Fire', public_teams_visible: false }, { key: 'mlbb', name: 'Mobile Legends', public_teams_visible: true }] }
   const html = render({ snapshot })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { teamConfirmationLink } from '../src/lib/teamWhatsApp.js'
+import { teamConfirmationLink } from '../src/features/registrations/lib/teamWhatsApp.js'
 import { whatsappLaunchUrl } from '../src/shared/lib/whatsappLaunch.js'
 
 const registration = { status: 'approved', game_key: 'mlbb', team_name: '꧁Team & + ñ꧂', captain_name: 'Capitán + & ñ', captain_whatsapp: '987654321', prize_yape_phone: '912345678' }

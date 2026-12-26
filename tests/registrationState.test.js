@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gameDeadline, registrationState } from '../src/lib/registrationState.js'
+import { gameDeadline, registrationState } from '../src/features/registrations/lib/registrationState.js'
 
 const now = Date.parse('2026-12-19T12:00:00Z')
 const past = '2026-12-12T16:59:00Z'

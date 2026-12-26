@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { teamAssignmentLink } from '../src/lib/teamAssignmentWhatsApp.js'
+import { teamAssignmentLink } from '../src/features/registrations/lib/teamAssignmentWhatsApp.js'
 import { whatsappLaunchUrl } from '../src/shared/lib/whatsappLaunch.js'
 const context = { game_key: 'ff', whatsapp: '987654321', team_name: 'Equipo ★ & +', event_title: 'Clasificatoria · Grupo A', starts_at: '2026-11-29T00:00:00Z', slot: 7 }
 

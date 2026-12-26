@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanNickname, newPlayerId, nextRosterSlot } from '../src/lib/teamRosterAdd.js'
+import { cleanNickname, newPlayerId, nextRosterSlot } from '../src/features/registrations/lib/teamRosterAdd.js'
 
 const roster = [1, 2, 3, 4].map((slot) => ({ slot, game_player_id: `992119421${String(slot).padStart(2, '0')}` }))
 
