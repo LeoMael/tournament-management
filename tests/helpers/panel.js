@@ -32,16 +32,24 @@ const pausa = (ms) => new Promise((seguir) => { setTimeout(seguir, ms) })
 let errores = []
 let red = null
 
+// El plugin de React pide a Vite preparar dependencias en node_modules/.vite. Con varios archivos de prueba a la
+// vez, todos renombran esa misma carpeta; si uno choca, Vite reintenta hasta que pasen 5 s y, con la hora
+// detenida de arriba, no termina nunca. Las pruebas no usan esas dependencias, así que no se preparan.
+const sinCacheDeVite = {
+  name: 'pruebas-sin-cache-de-vite', enforce: 'post',
+  config(config) { config.optimizeDeps.include = [] },
+}
+
 async function prepararNavegador() {
-  // Vite traduce el código del panel. `envDir: false` evita leer archivos .env y `noDiscovery`,
-  // escribir en su caché; no abre puertos ni vigila archivos.
+  // Vite traduce el código del panel. `envDir: false` evita leer archivos .env; no abre puertos ni vigila archivos.
   const vite = await createServer({
     root: fileURLToPath(new URL('../../', import.meta.url)), envDir: false, appType: 'custom', logLevel: 'silent',
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(SUPABASE_URL),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(SUPABASE_CLAVE),
     },
-    optimizeDeps: { noDiscovery: true, include: [] },
+    plugins: [sinCacheDeVite],
+    optimizeDeps: { noDiscovery: true },
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   })
 
