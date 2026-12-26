@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import RankBars from './RankBars'
-import { careerOf, tally, universityOf } from '../lib/demographics'
-import { downloadCsv } from '../shared/lib/csv'
-import { GAME_LABEL } from '../shared/lib/format'
+import { careerOf, tally, universityOf } from './demographics'
+import { downloadCsv } from '../../shared/lib/csv'
+import { GAME_LABEL } from '../../shared/lib/format'
 
 // Equipos y jugadores por universidad y por carrera. Tocar una universidad filtra las carreras.
 export default function Breakdown({ regs, playersByReg }) {

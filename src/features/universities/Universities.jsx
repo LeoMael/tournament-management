@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { ErrorBox, PageHeader, Spinner } from '../shared/components/ui'
-import Breakdown from '../components/Breakdown'
+import { supabase } from '../../shared/lib/supabaseClient'
+import { ErrorBox, PageHeader, Spinner } from '../../shared/components/ui'
+import Breakdown from './Breakdown'
 
 export default function Universities() {
   const [data, setData] = useState(null)
