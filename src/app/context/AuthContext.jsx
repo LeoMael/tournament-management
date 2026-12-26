@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
+import { supabase } from '../../shared/lib/supabaseClient'
 
 const AuthContext = createContext(null)
 const IDLE_MS = 30 * 60 * 1000

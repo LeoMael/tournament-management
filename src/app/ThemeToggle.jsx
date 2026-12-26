@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getTheme, setTheme } from '../lib/theme'
+import { getTheme, setTheme } from './theme'
 
 export default function ThemeToggle() {
   const [theme, setCurrent] = useState(getTheme)

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useAuth } from '../context/AuthContext'
-import { useToast } from '../context/ToastContext'
+import { useAuth } from '../app/context/AuthContext'
+import { useToast } from '../app/context/ToastContext'
 import { ErrorBox, Modal, PageHeader, Spinner } from '../shared/components/ui'
 import { dateTime } from '../shared/lib/format'
-import { ROLE_LABEL } from '../lib/permissions'
+import { ROLE_LABEL } from '../app/permissions'
 
 const ROLE_HELP = {
   admin: 'Todo: configuración, premios, auditoría, equipo y eliminar inscripciones.',

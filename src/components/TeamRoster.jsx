@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { ErrorBox, Spinner } from '../shared/components/ui'
 import { cleanNickname, newPlayerId, nextRosterSlot } from '../lib/teamRosterAdd'
 

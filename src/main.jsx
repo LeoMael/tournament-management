@@ -8,8 +8,8 @@ import '@fontsource/manrope/800.css'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
 import './styles/styles.css'
-import { initTheme } from './lib/theme'
-import App from './App.jsx'
+import { initTheme } from './app/theme'
+import App from './app/App.jsx'
 
 initTheme()
 

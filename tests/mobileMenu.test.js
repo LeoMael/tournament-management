@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { activateMobileMenu } from '../src/lib/mobileMenu.js'
+import { activateMobileMenu } from '../src/app/mobileMenu.js'
 
 function fixture() {
   const listeners = new Map(), history = new Map()

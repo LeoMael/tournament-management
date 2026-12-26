@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { validPoolAmount } from '../lib/prizeValidation'
 
 export default function PrizePoolCard({ game, pool }) {

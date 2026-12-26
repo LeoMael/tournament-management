@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useAuth } from '../context/AuthContext'
-import ThemeToggle from '../components/ThemeToggle'
-import { homeFor } from '../lib/permissions'
+import { useAuth } from './context/AuthContext'
+import ThemeToggle from './ThemeToggle'
+import { homeFor } from './permissions'
 
 const MAX_ATTEMPTS = 5
 const LOCK_MS = 60_000

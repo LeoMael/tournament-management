@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import '../styles/tournament-modules.css'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { ErrorBox, Modal } from '../shared/components/ui'
 import { rpc, MIGRATION_MESSAGE } from '../shared/lib/tournamentModules'
 

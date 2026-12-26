@@ -19,7 +19,7 @@ Panel de administración (React + Vite + Supabase) para el torneo RAGNAROK U-Ser
 - **Auditoría**: historial de cambios.
 
 ## Roles
-`admin` (todo), `editor` (solo Contenido) y `revisor_arbitro` (Inscripciones + Grupos y llaves). Definidos en `src/lib/permissions.js` y aplicados en la base por RLS.
+`admin` (todo), `editor` (solo Contenido) y `revisor_arbitro` (Inscripciones + Grupos y llaves). Definidos en `src/app/permissions.js` y aplicados en la base por RLS.
 
 ## Seguridad
 - Solo anon key + sesión del usuario; el acceso real lo controla RLS (`is_admin()`).

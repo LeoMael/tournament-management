@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { teamConfirmationLink } from '../lib/teamWhatsApp'
 import { whatsappLaunchUrl } from '../shared/lib/whatsappLaunch'
 import { useWhatsAppTarget } from '../shared/lib/whatsappPreference'

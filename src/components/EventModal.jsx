@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { Modal } from '../shared/components/ui'
 import { GAME_LABEL, toLocalInput } from '../shared/lib/format'
 

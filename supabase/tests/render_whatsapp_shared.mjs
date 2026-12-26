@@ -16,7 +16,7 @@ try {
   const { default: Picker } = await server.ssrLoadModule('/src/shared/components/WhatsAppTargetPicker.jsx')
   const { SoloWhatsAppButton } = await server.ssrLoadModule('/src/components/SoloRoomAccess.jsx')
   const { default: Confirm } = await server.ssrLoadModule('/src/components/TeamConfirmationButton.jsx')
-  const { ToastProvider } = await server.ssrLoadModule('/src/context/ToastContext.jsx')
+  const { ToastProvider } = await server.ssrLoadModule('/src/app/context/ToastContext.jsx')
   const message = 'Premio S/ 20.00 · SLOT 07 · Contraseña: a&+ ✓'
   const href = 'https://wa.me/51930475802?text=' + encodeURIComponent(message)
   const person = { id: 'p', room_id: 'r', status: 'approved', slot: 7, nickname: 'Jugador', whatsapp: '930475802', confirmation_click_count: 3 }

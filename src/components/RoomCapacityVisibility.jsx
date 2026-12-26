@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { rpc } from '../shared/lib/tournamentModules'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 
 export default function RoomCapacityVisibility({ room, kind, editionId, disabled, onChanged }) {
   const [saving, setSaving] = useState(false)

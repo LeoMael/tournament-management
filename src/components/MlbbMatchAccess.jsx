@@ -1,7 +1,7 @@
 import { useWhatsAppTarget } from '../shared/lib/whatsappPreference'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { Modal, ErrorBox } from '../shared/components/ui'
 import { prepareWhatsAppLaunch } from '../shared/lib/whatsappLaunch'
 import { mlbbAccessLink } from '../lib/mlbbAccessWhatsApp'

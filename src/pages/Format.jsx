@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { ErrorBox, Modal, PageHeader, Spinner } from '../shared/components/ui'
 import StagePreview from '../components/StagePreview'
 import MatchCard from '../components/MatchCard'

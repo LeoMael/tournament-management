@@ -1,7 +1,7 @@
 import WhatsAppLink from '../shared/components/WhatsAppLink'
 import { dateTime, money } from '../shared/lib/format'
 import { prizeYapePhone } from '../shared/lib/soloPhones'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { soloPaymentNoticeLink } from '../shared/lib/soloWhatsApp'
 
 export default function SoloPayments({ room, payments, totals, hasPayments, people, results, admin, busy, onPay }) {

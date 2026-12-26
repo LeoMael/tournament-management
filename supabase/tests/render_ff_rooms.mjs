@@ -10,8 +10,8 @@ try {
   const Import = (await server.ssrLoadModule('/src/components/FfRoomImport.jsx')).default
   const Access = (await server.ssrLoadModule('/src/components/FfRoomAccess.jsx')).default
   const FreeFireRooms = (await server.ssrLoadModule('/src/pages/FreeFireRooms.jsx')).default
-  const { AuthProvider } = await server.ssrLoadModule('/src/context/AuthContext.jsx')
-  const { ToastProvider } = await server.ssrLoadModule('/src/context/ToastContext.jsx')
+  const { AuthProvider } = await server.ssrLoadModule('/src/app/context/AuthContext.jsx')
+  const { ToastProvider } = await server.ssrLoadModule('/src/app/context/ToastContext.jsx')
   const page = renderToStaticMarkup(React.createElement(AuthProvider, null, React.createElement(ToastProvider, null, React.createElement(FreeFireRooms))))
   assert.match(page, /aria-label="Filtrar salas por modalidad"/)
   assert.match(page, /aria-pressed="true">Solo por kills y Booyah/)

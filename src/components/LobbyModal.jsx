@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../context/ToastContext'
+import { useToast } from '../app/context/ToastContext'
 import { Modal } from '../shared/components/ui'
 import LobbyBoard from './LobbyBoard'
 import SquadResultImport from './SquadResultImport'

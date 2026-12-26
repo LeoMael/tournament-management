@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../shared/lib/supabaseClient'
-import { useAuth } from '../context/AuthContext'
-import { useToast } from '../context/ToastContext'
+import { useAuth } from '../app/context/AuthContext'
+import { useToast } from '../app/context/ToastContext'
 import { ErrorBox } from '../shared/components/ui'
 import './TeamListVisibility.css'
 

@@ -6,7 +6,7 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 try {
   const { default: Board } = await server.ssrLoadModule('/src/components/LobbyBoard.jsx')
   const { default: Champion } = await server.ssrLoadModule('/src/components/ChampionModal.jsx')
-  const { ToastProvider } = await server.ssrLoadModule('/src/context/ToastContext.jsx')
+  const { ToastProvider } = await server.ssrLoadModule('/src/app/context/ToastContext.jsx')
   const board = renderToStaticMarkup(React.createElement(ToastProvider, null, React.createElement(Board, {
     teams: [{ id: 'a', name: 'Equipo A', slot: 1, players: [] }], placements: { a: '' }, kills: { a: 0 }, absences: { a: true },
     config: {}, pointsOf() { return 0 }, onAbsence() {}, onPlacement() {}, onKills() {}, onClearRoom() {},
