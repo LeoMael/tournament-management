@@ -199,10 +199,10 @@ export default function Solo({ embedded = false, refreshKey = 0, focusRoomId = '
   }
   if (!data) return error ? <ErrorBox error={error} /> : <Spinner />
   const people = data.registrations.filter((p) => p.room_id === room?.id)
-  // Sala abierta sin inscritos activos: aún se pueden corregir todas las condiciones.
-  const fullEdit = room?.status === 'open' && !people.some((p) => ['pending', 'approved'].includes(p.status))
     .sort((a, b) => (a.slot ?? Infinity) - (b.slot ?? Infinity)
       || String(a.created_at).localeCompare(String(b.created_at)) || a.id.localeCompare(b.id))
+  // Sala abierta sin inscritos activos: aún se pueden corregir todas las condiciones.
+  const fullEdit = room?.status === 'open' && !people.some((p) => ['pending', 'approved'].includes(p.status))
   const resultById = Object.fromEntries(data.results.map((r) => [r.registration_id, r]))
   const approved = people.filter((p) => p.status === 'approved')
   const exportPhones = () => {
