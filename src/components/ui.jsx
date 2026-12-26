@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { STATUS_LABEL } from '../lib/format'
 
-export function StatusBadge({ status }) {
-  return <span className={`badge badge--${status}`}>{STATUS_LABEL[status] ?? status}</span>
+export function StatusBadge({ status, children }) {
+  return <span className={`badge badge--${status}`}>{children ?? STATUS_LABEL[status] ?? status}</span>
 }
 
 export function PageHeader({ eyebrow, title, subtitle, actions }) {
