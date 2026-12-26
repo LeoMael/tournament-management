@@ -81,7 +81,6 @@ const conSalaAbierta = crearDatos()
 conSalaAbierta.solo_rooms.push(salaSolo('solo-0', 'Solo Abierta', 'open', { scheduled_at: '2026-11-20T18:30:00-05:00' }))
 probarPantalla('Solo por kills: una sala con inscripciones abiertas y sin inscritos', {
   ruta, datos: conSalaAbierta,
-  todo: 'Error del panel en Solo.jsx: `!people.some(...).sort(...)` ordena un booleano y la pantalla se cae con cualquier sala abierta',
 }, async (panel) => {
   await panel.espera('Solo Abierta Inscripciones abiertas 0 / 50 participantes')
 })
@@ -90,7 +89,6 @@ const desordenados = crearDatos()
 desordenados.solo_registrations.unshift(inscritoSolo('sol-0', 'solo-1', 3, 'EcoTardio'))
 probarPantalla('Solo por kills: los inscritos salen ordenados por slot', {
   ruta, datos: desordenados,
-  todo: 'Mismo error de Solo.jsx: el orden por slot quedó pegado a `fullEdit` y la lista de inscritos ya no se ordena',
 }, async (panel) => {
   await panel.espera('EcoTardio')
   assert.deepEqual(panel.tabla().map((fila) => fila[0]), ['#1', '#2', '#3'])

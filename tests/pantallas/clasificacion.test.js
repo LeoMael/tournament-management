@@ -43,7 +43,6 @@ probarPantalla('MLBB suma 3 puntos por victoria en grupos', { ruta }, async (pan
 
 probarPantalla('La columna Fase dice con palabras cómo va cada equipo', {
   ruta, datos: terminarGranFinal(crearDatos()),
-  todo: 'Error del panel en Teams.jsx: StatusBadge ignora el texto que recibe y la columna muestra «champion» u «out»',
 }, async (panel) => {
   await panel.espera('Líder Zorros Grises')
   assert.match(posiciones(panel)[0][4], /Campeón/)
