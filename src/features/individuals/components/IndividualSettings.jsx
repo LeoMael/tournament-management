@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { supabase } from '../../shared/lib/supabaseClient'
-import { useToast } from '../../app/context/ToastContext'
+import { supabase } from '../../../shared/lib/supabaseClient'
+import { useToast } from '../../../app/context/ToastContext'
 
 function Setting({ row, onChanged }) {
   const [open, setOpen] = useState(row.is_open)

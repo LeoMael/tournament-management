@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { useAuth } from '../app/context/AuthContext'
-import { Modal, PageHeader, Spinner } from '../shared/components/ui'
-import IndividualSettings from '../components/individual/IndividualSettings'
-import IndividualCandidates from '../components/individual/IndividualCandidates'
-import IndividualGroups from '../components/individual/IndividualGroups'
+import { supabase } from '../../shared/lib/supabaseClient'
+import { useAuth } from '../../app/context/AuthContext'
+import { Modal, PageHeader, Spinner } from '../../shared/components/ui'
+import IndividualSettings from './components/IndividualSettings'
+import IndividualCandidates from './components/IndividualCandidates'
+import IndividualGroups from './components/IndividualGroups'
 
 export default function Individuals() {
   const { isAdmin } = useAuth()

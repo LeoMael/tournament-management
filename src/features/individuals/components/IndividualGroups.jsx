@@ -1,10 +1,10 @@
-import WhatsAppLink from '../../shared/components/WhatsAppLink'
+import WhatsAppLink from '../../../shared/components/WhatsAppLink'
 import { useRef, useState } from 'react'
-import { supabase } from '../../shared/lib/supabaseClient'
-import { useToast } from '../../app/context/ToastContext'
-import { Modal } from '../../shared/components/ui'
-import { groupReady, validGroupUrl, validTeamName, INDIVIDUAL_STATUS } from '../../lib/individuals'
-import { dateTime, GAME_LABEL, whatsappUrl } from '../../shared/lib/format'
+import { supabase } from '../../../shared/lib/supabaseClient'
+import { useToast } from '../../../app/context/ToastContext'
+import { Modal } from '../../../shared/components/ui'
+import { groupReady, validGroupUrl, validTeamName, INDIVIDUAL_STATUS } from '../lib/individuals'
+import { dateTime, GAME_LABEL, whatsappUrl } from '../../../shared/lib/format'
 
 function GroupDetail({ group, members, starters, onChanged, onClose }) {
   const toast = useToast()

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { groupReady, validGroupUrl, validTeamName, REVIEW_TRANSITIONS, canDeleteIndividual } from '../src/lib/individuals.js'
+import { groupReady, validGroupUrl, validTeamName, REVIEW_TRANSITIONS, canDeleteIndividual } from '../src/features/individuals/lib/individuals.js'
 const roles = ['exp', 'jungle', 'mid', 'gold', 'roam']
 const players = roles.map((assigned_role, i) => ({ id: String(i), assigned_role }))
 const group = { game_key: 'mlbb', status: 'draft', captain_id: '0', whatsapp_group_url: 'https://chat.whatsapp.com/abcdefghij' }
