@@ -18,7 +18,7 @@ import Universities from '../pages/Universities'
 import Live from '../pages/Live'
 import Schedule from '../features/schedule/Schedule'
 import FreeFireRooms from '../features/ff-rooms/FreeFireRooms'
-import Tournaments from '../pages/Tournaments'
+import Tournaments from '../features/editions/Tournaments'
 
 export default function App() {
   if (!isConfigured) {

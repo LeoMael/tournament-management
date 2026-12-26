@@ -1,4 +1,4 @@
-import EditionSettings from '../../components/EditionSettings'
+import EditionSettings from '../editions/EditionSettings'
 import PrizeSettings from './components/PrizeSettings'
 import MigrationHistory from './components/MigrationHistory'
 import { migrationStatus } from './lib/migrations'
