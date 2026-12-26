@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { useToast } from '../app/context/ToastContext'
+import { supabase } from '../../../shared/lib/supabaseClient'
+import { useToast } from '../../../app/context/ToastContext'
 import { prizeAdditionalReward, prizePoolTotal, prizeRewardText, validPoolAmount, validPrizeReward } from '../lib/prizeValidation'
-import { money } from '../shared/lib/format'
+import { money } from '../../../shared/lib/format'
 
 const labels = ['CAMPEÓN', 'SUBCAMPEÓN', 'TERCER LUGAR']
 

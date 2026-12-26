@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { migrationStatus } from '../src/lib/migrations.js'
+import { migrationStatus } from '../src/features/settings/lib/migrations.js'
 
 test('exige la versión exacta 001, incluso si existe una posterior', () => {
   assert.equal(migrationStatus([], null).hasPrizes, false)

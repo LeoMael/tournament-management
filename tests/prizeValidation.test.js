@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { prizeAdditionalReward, prizePoolTotal, prizeRewardText, validPoolAmount, validPrizeReward } from '../src/lib/prizeValidation.js'
+import { prizeAdditionalReward, prizePoolTotal, prizeRewardText, validPoolAmount, validPrizeReward } from '../src/features/settings/lib/prizeValidation.js'
 
 test('los importes aceptan solo montos válidos', () => {
   for (const value of [null, undefined, '', '-1', '1000001', 'abc', 'Infinity']) assert.equal(validPoolAmount(value), false)
