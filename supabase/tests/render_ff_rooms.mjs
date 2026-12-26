@@ -5,11 +5,11 @@ import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 try {
-  const Results = (await server.ssrLoadModule('/src/components/FfRoomResults.jsx')).default
-  const Payments = (await server.ssrLoadModule('/src/components/FfRoomPayments.jsx')).default
-  const Import = (await server.ssrLoadModule('/src/components/FfRoomImport.jsx')).default
-  const Access = (await server.ssrLoadModule('/src/components/FfRoomAccess.jsx')).default
-  const FreeFireRooms = (await server.ssrLoadModule('/src/pages/FreeFireRooms.jsx')).default
+  const Results = (await server.ssrLoadModule('/src/features/ff-rooms/components/FfRoomResults.jsx')).default
+  const Payments = (await server.ssrLoadModule('/src/features/ff-rooms/components/FfRoomPayments.jsx')).default
+  const Import = (await server.ssrLoadModule('/src/features/ff-rooms/components/FfRoomImport.jsx')).default
+  const Access = (await server.ssrLoadModule('/src/features/ff-rooms/components/FfRoomAccess.jsx')).default
+  const FreeFireRooms = (await server.ssrLoadModule('/src/features/ff-rooms/FreeFireRooms.jsx')).default
   const { AuthProvider } = await server.ssrLoadModule('/src/app/context/AuthContext.jsx')
   const { ToastProvider } = await server.ssrLoadModule('/src/app/context/ToastContext.jsx')
   const page = renderToStaticMarkup(React.createElement(AuthProvider, null, React.createElement(ToastProvider, null, React.createElement(FreeFireRooms))))
@@ -21,7 +21,7 @@ try {
   assert.match(page, /Dónde abrir WhatsApp/)
   assert.match(page, /Aplicación instalada/)
   assert.match(page, /Navegador/)
-  const { SoloWhatsAppButton } = await server.ssrLoadModule('/src/components/SoloRoomAccess.jsx')
+  const { SoloWhatsAppButton } = await server.ssrLoadModule('/src/features/ff-rooms/components/SoloRoomAccess.jsx')
   const soloRoom = { id: 'solo', status: 'open', scheduled_at: '2026-11-28T19:00:00-05:00', name: 'Sala prueba' }
   const soloPerson = { id: 'solo-player', room_id: 'solo', status: 'approved', slot: 7, nickname: 'Jugador', whatsapp: '930475802', confirmation_click_count: 3 }
   const nativeButton = renderToStaticMarkup(React.createElement(SoloWhatsAppButton, { room: soloRoom, person: soloPerson, whatsappTarget: 'app' }))

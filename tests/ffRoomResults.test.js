@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ffResultPayload, ffEarnings, ffPaymentTotals } from '../src/lib/ffRoomResults.js'
+import { ffResultPayload, ffEarnings, ffPaymentTotals } from '../src/features/ff-rooms/lib/ffRoomResults.js'
 
 const people = [{ id: 'a', slot: 1, status: 'approved' }, { id: 'b', slot: 2, status: 'approved' }, { id: 'c', status: 'pending' }]
 test('Dúo guarda ambas kills, conserva ceros y exige todos los aprobados', () => {

@@ -1,4 +1,4 @@
-import { whatsappPhone } from '../shared/lib/soloWhatsApp.js'
+import { whatsappPhone } from '../../../shared/lib/soloWhatsApp.js'
 
 export function ffPreparedWhatsAppLink(message, expected) {
   if (!message || ['room_id', 'room_kind', 'edition_id', 'registration_id', 'action'].some((key) => message[key] !== expected[key])

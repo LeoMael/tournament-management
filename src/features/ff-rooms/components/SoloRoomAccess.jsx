@@ -1,9 +1,9 @@
-import { useWhatsAppTarget } from '../shared/lib/whatsappPreference'
+import { useWhatsAppTarget } from '../../../shared/lib/whatsappPreference'
 import { useEffect, useState } from 'react'
-import { supabase } from '../shared/lib/supabaseClient'
-import { soloWhatsAppAction } from '../shared/lib/soloWhatsApp'
+import { supabase } from '../../../shared/lib/supabaseClient'
+import { soloWhatsAppAction } from '../../../shared/lib/soloWhatsApp'
 import './SoloRoomAccess.css'
-import { whatsappLaunchUrl } from '../shared/lib/whatsappLaunch'
+import { whatsappLaunchUrl } from '../../../shared/lib/whatsappLaunch'
 
 export default function SoloRoomAccess({ room, editionId, onSaved }) {
   const [id, setId] = useState('')

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Modal, ErrorBox, Spinner } from '../shared/components/ui'
-import { signedReceiptUrl } from '../shared/lib/storage'
+import { Modal, ErrorBox, Spinner } from '../../../shared/components/ui'
+import { signedReceiptUrl } from '../../../shared/lib/storage'
 import { ffParticipantName } from '../lib/ffRooms'
-import { dateTime, money } from '../shared/lib/format'
-import { SOLO_STATUS } from '../shared/lib/tournamentModules'
+import { dateTime, money } from '../../../shared/lib/format'
+import { SOLO_STATUS } from '../../../shared/lib/tournamentModules'
 
 export default function FfRoomParticipantDetail({ person, room, admin, busy, onClose, onReview, onDelete, onPhones }) {
   const [receipt, setReceipt] = useState(null)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ffRoomSettings } from '../src/lib/ffRoomSettings.js'
+import { ffRoomSettings } from '../src/features/ff-rooms/lib/ffRoomSettings.js'
 
 test('las salas mantienen su contexto y plazo al cambiar el torneo por equipos', () => {
   const config = { edition_id: 'nuevo', registration_deadline: '2027-03-01', ff_rooms_edition_id: 'salas', ff_rooms_registration_deadline: '2027-02-01', registration_open: true, solo_enabled: true }

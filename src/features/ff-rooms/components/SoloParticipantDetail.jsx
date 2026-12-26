@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ErrorBox, Modal, Spinner } from '../shared/components/ui'
-import { signedReceiptUrl } from '../shared/lib/storage'
-import { dateTime, money } from '../shared/lib/format'
-import { SOLO_STATUS } from '../shared/lib/tournamentModules'
+import { ErrorBox, Modal, Spinner } from '../../../shared/components/ui'
+import { signedReceiptUrl } from '../../../shared/lib/storage'
+import { dateTime, money } from '../../../shared/lib/format'
+import { SOLO_STATUS } from '../../../shared/lib/tournamentModules'
 
 export default function SoloParticipantDetail({ person, room, isAdmin, hasResults, hasPayments, busy, onClose, onDelete, onSavePhones }) {
   const [receipt, setReceipt] = useState({ url: null, error: '' })

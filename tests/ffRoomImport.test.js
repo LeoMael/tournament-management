@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ffImportTemplate, ffAiPrompt, parseFfImport, ffImportedDraft, ffContactPhones } from '../src/lib/ffRoomImport.js'
-import { ffResultPayload } from '../src/lib/ffRoomResults.js'
+import { ffImportTemplate, ffAiPrompt, parseFfImport, ffImportedDraft, ffContactPhones } from '../src/features/ff-rooms/lib/ffRoomImport.js'
+import { ffResultPayload } from '../src/features/ff-rooms/lib/ffRoomResults.js'
 
 const room = { id: 'room-a', edition_id: 'edition-a', name: 'Partida', capacity: 24, kill_reward: '0.50', booyah_reward: '5' }
 const base = [{ id: 'a', slot: 1, status: 'approved', nickname_1: 'Kavass|★', nickname_2: 'Jugador B', whatsapp: '999999999', prize_yape_phone: '988888888', full_name: 'PERSONAL PRIVADO' }, { id: 'b', slot: 2, status: 'approved', nickname_1: 'Jugador C', nickname_2: 'Jugador D', whatsapp: '999999999' }, { id: 'c', status: 'pending', nickname_1: 'Pendiente oculto', whatsapp: '977777777' }]

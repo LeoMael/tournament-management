@@ -1,4 +1,4 @@
-import { useToast } from '../app/context/ToastContext'
+import { useToast } from '../../../app/context/ToastContext'
 
 export default function PaymentRecipient({ person }) {
   const toast = useToast()

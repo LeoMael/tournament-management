@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { soloRoster, soloPhones, soloAiPrompt } from '../src/lib/soloExports.js'
+import { soloRoster, soloPhones, soloAiPrompt } from '../src/features/ff-rooms/lib/soloExports.js'
 
 const people = [
   { id: 'b', status: 'approved', slot: 2, nickname: '꧁Nightツ꧂', whatsapp: '099999999', full_name: 'Privado Dos' },

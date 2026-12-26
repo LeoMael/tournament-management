@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { prizeYapePhone } from '../src/shared/lib/soloPhones.js'
-import { soloPhones } from '../src/lib/soloExports.js'
+import { soloPhones } from '../src/features/ff-rooms/lib/soloExports.js'
 import { soloAccessLink, soloConfirmationLink } from '../src/shared/lib/soloWhatsApp.js'
 
 test('premios, mensajes y Excel usan el teléfono correspondiente, aunque sean diferentes', () => {

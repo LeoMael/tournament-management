@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FF_ROOM_KINDS, ffRoomDraft, ffParticipantName } from '../src/lib/ffRooms.js'
+import { FF_ROOM_KINDS, ffRoomDraft, ffParticipantName } from '../src/features/ff-rooms/lib/ffRooms.js'
 
 const values = { name: ' Sala prueba ', capacity: '48', entry_price: '2.50', scheduled_at: '2026-11-29T19:00:00-05:00', closes_at: '2026-11-29T18:30:00-05:00', top_prizes: ['100', '60', '40', '20'], kill_reward: '1.25', booyah_reward: '10' }
 

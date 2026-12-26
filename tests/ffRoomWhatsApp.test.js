@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ffPreparedWhatsAppLink, ffPaymentNoticeLink } from '../src/lib/ffRoomWhatsApp.js'
+import { ffPreparedWhatsAppLink, ffPaymentNoticeLink } from '../src/features/ff-rooms/lib/ffRoomWhatsApp.js'
 
 const expected = { room_id: 'r', room_kind: 'duo_kills', edition_id: 'e', registration_id: 'a', action: 'confirmation' }
 const data = { ...expected, name: 'Sala prueba', scheduled_at: '2026-11-28T19:00:00-05:00', status: 'open', slot: 7, nickname_1: 'Jugador A', nickname_2: 'Jugador B', whatsapp: '930475802' }

@@ -14,7 +14,7 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 try {
   const { default: Link } = await server.ssrLoadModule('/src/shared/components/WhatsAppLink.jsx')
   const { default: Picker } = await server.ssrLoadModule('/src/shared/components/WhatsAppTargetPicker.jsx')
-  const { SoloWhatsAppButton } = await server.ssrLoadModule('/src/components/SoloRoomAccess.jsx')
+  const { SoloWhatsAppButton } = await server.ssrLoadModule('/src/features/ff-rooms/components/SoloRoomAccess.jsx')
   const { default: Confirm } = await server.ssrLoadModule('/src/features/registrations/components/TeamConfirmationButton.jsx')
   const { ToastProvider } = await server.ssrLoadModule('/src/app/context/ToastContext.jsx')
   const message = 'Premio S/ 20.00 · SLOT 07 · Contraseña: a&+ ✓'

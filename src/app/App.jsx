@@ -17,7 +17,7 @@ import Teams from '../pages/Teams'
 import Universities from '../pages/Universities'
 import Live from '../pages/Live'
 import Schedule from '../pages/Schedule'
-import FreeFireRooms from '../pages/FreeFireRooms'
+import FreeFireRooms from '../features/ff-rooms/FreeFireRooms'
 import Tournaments from '../pages/Tournaments'
 
 export default function App() {

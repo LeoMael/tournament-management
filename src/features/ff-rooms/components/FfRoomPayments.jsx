@@ -1,8 +1,8 @@
-import WhatsAppLink from '../shared/components/WhatsAppLink'
+import WhatsAppLink from '../../../shared/components/WhatsAppLink'
 import { useState } from 'react'
-import { Modal, ErrorBox } from '../shared/components/ui'
+import { Modal, ErrorBox } from '../../../shared/components/ui'
 import { ffPaymentTotals } from '../lib/ffRoomResults'
-import { dateTime, money } from '../shared/lib/format'
+import { dateTime, money } from '../../../shared/lib/format'
 import { ffPaymentNoticeLink } from '../lib/ffRoomWhatsApp'
 
 export default function FfRoomPayments({ kind, room, people, payments, results, visibleIds, admin, busy, onPay }) {

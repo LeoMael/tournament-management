@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { soloImportTemplate, soloAiPrompt } from '../src/lib/soloExports.js'
-import { parseSoloResultImport, soloImportedDraft, soloImportPreviewRows, soloResultPeople } from '../src/lib/soloResultImport.js'
+import { soloImportTemplate, soloAiPrompt } from '../src/features/ff-rooms/lib/soloExports.js'
+import { parseSoloResultImport, soloImportedDraft, soloImportPreviewRows, soloResultPeople } from '../src/features/ff-rooms/lib/soloResultImport.js'
 
 const room = { id: 'room-a', edition_id: 'edition-a', name: 'Prueba', kill_reward: '0.50', booyah_reward: '5.00' }
 const people = Array.from({ length: 27 }, (_, i) => ({ id: `person-${i}`, room_id: room.id, status: 'approved', slot: i + 1, nickname: i === 0 ? 'A | "B" \\ ☆' : `Jugador ${i}` }))

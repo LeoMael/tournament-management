@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Modal, ErrorBox } from '../shared/components/ui'
+import { Modal, ErrorBox } from '../../../shared/components/ui'
 import { parseFfImport, ffImportedDraft, ffImportTemplate } from '../lib/ffRoomImport'
-import { money } from '../shared/lib/format'
+import { money } from '../../../shared/lib/format'
 
 export default function FfRoomImport({ kind, room, people, prizes, busy, hasDraft, onClose, onImport }) {
   const [text, setText] = useState(''), [rows, setRows] = useState(null), [error, setError] = useState('')

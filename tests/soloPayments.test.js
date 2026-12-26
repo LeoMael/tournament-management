@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { soloPaymentRows, soloPaymentTotals } from '../src/lib/soloPayments.js'
+import { soloPaymentRows, soloPaymentTotals } from '../src/features/ff-rooms/lib/soloPayments.js'
 
 test('prioriza todos los pendientes antes de paginar y conserva los datos originales', () => {
   const rows = [
