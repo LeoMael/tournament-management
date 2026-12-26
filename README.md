@@ -36,6 +36,9 @@ Dónde va un archivo nuevo:
 
 No pongas en la misma carpeta dos archivos que solo se distingan por la mayúscula (`Schedule.jsx` y `schedule.js`): Windows los confunde al importarlos sin extensión.
 
+## Pruebas
+`npm test` ejecuta todas las pruebas de `tests/`. Las de `tests/pantallas/` abren cada pantalla con datos inventados (`tests/helpers/`), sin conectarse a Supabase ni leer `.env`; úsalas antes y después de mover o dividir código. Las marcadas `todo` señalan errores conocidos del panel: al corregirlos, quítales la marca.
+
 ## Roles
 `admin` (todo), `editor` (solo Contenido) y `revisor_arbitro` (Inscripciones + Grupos y llaves). Definidos en `src/app/permissions.js` y aplicados en la base por RLS.
 
