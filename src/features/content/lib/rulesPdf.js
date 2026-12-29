@@ -1,9 +1,11 @@
 // Arma el PDF del reglamento de Free Fire con el diseño oficial (A4, logos, marca de agua, encabezado y pie).
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { officialRules, POSITION_POINTS } from './officialRules.js'
+import { DIGITS, LIGHTNING, SHIELD, TOURNAMENT } from './lightningArt.js'
 
 const hex = (value) => rgb(...[0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16) / 255))
 const PURPLE = hex('6D28D9'), DARK = hex('0F172A'), GRAY = hex('808080'), BORDER = hex('CBD5E1'), STRIPE = hex('F4F6FA'), TINT = hex('F0E9FB'), BLACK = rgb(0, 0, 0), WHITE = rgb(1, 1, 1)
+const BAND = hex('1C1033'), AMBER = hex('FFB21A'), LILAC = hex('CBBBE0'), SPLIT = hex('493F5C')
 const PAGE = [595.28, 841.89], LEFT = 51, RIGHT = PAGE[0] - 51, TOP = 788, BOTTOM = 52
 const SIZE = 10, LINE = 12.5, INDENT = 17 // texto de los puntos
 
@@ -99,6 +101,28 @@ export async function buildRulesPdf(format, logos) {
     y -= row + 9
   }
 
+  // Distintivo del torneo relámpago: el mismo escudo y los mismos datos que en la página de Bases.
+  const lightningBand = (rounds, top) => {
+    const height = 50, base = top - height
+    const art = ({ path }, x, at, size, color) => page.drawSvgPath(path, { x, y: at, scale: size / 100, color })
+    page.drawRectangle({ x: LEFT, y: base, width: RIGHT - LEFT, height, color: BAND })
+    page.drawRectangle({ x: LEFT, y: base - 2, width: RIGHT - LEFT, height: 2, color: AMBER })
+    page.drawSvgPath(SHIELD.frame, { x: LEFT + 14, y: top - 8, scale: 34 / 64, borderColor: AMBER, borderWidth: 4 })
+    page.drawSvgPath(SHIELD.bolt, { x: LEFT + 14, y: top - 8, scale: 34 / 64, color: AMBER })
+    art(TOURNAMENT, LEFT + 60, top - 17, 9, LILAC)
+    art(LIGHTNING, LEFT + 60, top - 38, 20, AMBER)
+    let x = RIGHT - 14
+    for (const [value, label] of [[rounds, rounds === 1 ? 'partida' : 'partidas'], [1, 'sala'], [12, 'equipos']]) {
+      x -= fonts.regular.widthOfTextAtSize(label, 9)
+      write(label, x, base + 12, { size: 9, color: LILAC })
+      let at = x
+      for (const digit of String(value)) { art(DIGITS[digit], at, base + 25, 14, WHITE); at += DIGITS[digit].width * 0.14 }
+      x -= 12
+      page.drawLine({ start: { x, y: base + 11 }, end: { x, y: base + 37 }, color: SPLIT, thickness: 0.8 })
+      x -= 12
+    }
+  }
+
   newPage()
   const left = ragnarok.scaleToFit(70, 50), right = freeFire.scaleToFit(170, 28)
   const start = (PAGE[0] - left.width - right.width - 76) / 2
@@ -110,9 +134,14 @@ export async function buildRulesPdf(format, logos) {
   const kindWidth = fonts.bold.widthOfTextAtSize(kind, 10)
   page.drawRectangle({ x: (PAGE[0] - kindWidth) / 2 - 14, y: 697.5, width: kindWidth + 28, height: 14, color: TINT })
   center(kind, PAGE[0] / 2, 701, { font: fonts.bold, size: 10, color: PURPLE })
-  center('Circuito Oficial Ragnarok U-Series · Versión Vigente', PAGE[0] / 2, 684, { size: 8.5, color: GRAY })
-  rule(668, PURPLE, 1.2)
-  y = 648
+  if (format.mode === 'direct') {
+    lightningBand(format.rounds, 688)
+    y = 612
+  } else {
+    center('Circuito Oficial Ragnarok U-Series · Versión Vigente', PAGE[0] / 2, 684, { size: 8.5, color: GRAY })
+    rule(668, PURPLE, 1.2)
+    y = 648
+  }
 
   officialRules(format).forEach(({ title, items }, s) => {
     room(LINE * 4) // un título nunca queda solo al final de la página
