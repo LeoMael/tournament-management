@@ -18,12 +18,12 @@ test('acceso de escuadras se dirige al capitán con slot, partida y sala exactos
 test('clasificatoria anuncia dos partidas y descanso solo antes de la segunda', () => {
   const stage = { ...context.stage, config: { ...context.stage.config, br_tiebreak_mode: 'qualifier', lobbies: 2 } }
   const message = (round) => new URL(squadAccessLink({ ...context, stage, match: { ...context.match, round } })).searchParams.get('text')
-  assert.match(message(1), /GRUPO B · PARTIDA 1 DE 2/)
+  assert.match(message(1), /\*CLASIFICATORIA · GRUPO B · 2 PARTIDAS\*/)
   assert.match(message(1), /Se disputarán \*2 partidas en esta misma sala\*, con \*10 minutos de descanso entre ambas\*/)
   assert.match(message(1), /Se mantendrán el mismo ID y contraseña/)
   assert.match(message(1), /Al finalizar cada descanso, toda la escuadra deberá estar lista en su slot para continuar/)
   assert.doesNotMatch(message(1), /se enviará|atentos por este chat/)
-  assert.match(message(2), /GRUPO B · PARTIDA 2 DE 2/)
+  assert.match(message(2), /\*CLASIFICATORIA · GRUPO B · PARTIDA 2 DE 2\*/)
   assert.doesNotMatch(message(2), /descanso|segunda se enviará/)
   assert.match(message(2), /ESTRICTAMENTE el slot 04/)
 })
@@ -31,7 +31,7 @@ test('clasificatoria anuncia dos partidas y descanso solo antes de la segunda', 
 test('gran final usa tres partidas y no promete otro acceso después de la última', () => {
   const stage = { ...context.stage, config: { ...context.stage.config, rooms: 1, br_tiebreak_mode: 'final', lobbies: 3 } }
   const message = (round) => new URL(squadAccessLink({ ...context, stage, room: 1, access: { ...context.access, room_no: 1 }, match: { ...context.match, round } })).searchParams.get('text')
-  assert.match(message(1), /GRAN FINAL · PARTIDA 1 DE 3/)
+  assert.match(message(1), /\*GRAN FINAL · 3 PARTIDAS\*/)
   assert.match(message(2), /3 partidas/)
   assert.match(message(2), /3 partidas en esta misma sala/)
   assert.match(message(2), /10 minutos de descanso entre cada partida/)
@@ -56,11 +56,16 @@ test('no inventa fecha si la partida no tiene horario', () => {
   assert.ok(!link.searchParams.get('text').includes('Fecha y hora:'))
 })
 
-test('torneo directo anuncia la partida sin hablar de grupo, clasificatoria ni final', () => {
-  const stage = { ...context.stage, config: { ...context.stage.config, rooms: 1, br_tiebreak_mode: 'direct', lobbies: 2 } }
+test('torneo directo anuncia todas las partidas en un solo mensaje, sin hablar de grupo, clasificatoria ni final', () => {
+  const stage = { ...context.stage, name: 'Torneo relámpago', config: { ...context.stage.config, rooms: 1, br_tiebreak_mode: 'direct', lobbies: 2 } }
   const message = (round) => new URL(squadAccessLink({ ...context, stage, room: 1, access: { ...context.access, room_no: 1 }, match: { ...context.match, round } })).searchParams.get('text')
-  assert.match(message(1), /\*PARTIDA 1 DE 2\*/)
+  assert.match(message(1), /\*TORNEO RELÁMPAGO · 2 PARTIDAS\*/)
+  assert.doesNotMatch(message(1), /PARTIDA 1/)
+  stage.config.lobbies = 1
+  assert.match(message(1), /\*TORNEO RELÁMPAGO · 1 PARTIDA\*/)
+  assert.doesNotMatch(message(1), /descanso/)
+  stage.config.lobbies = 2
   assert.match(message(1), /2 partidas en esta misma sala/)
-  assert.match(message(2), /\*PARTIDA 2 DE 2\*/)
+  assert.match(message(2), /\*TORNEO RELÁMPAGO · PARTIDA 2 DE 2\*/)
   assert.doesNotMatch(message(1) + message(2), /GENERAL|GRUPO|CLASIFICATORIA|FINAL ·/)
 })

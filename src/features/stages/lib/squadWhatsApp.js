@@ -14,12 +14,18 @@ export function squadAccessLink({ stage, match, room, team, slot, access, closed
   const configured = Number(stage.config?.lobbies)
   const total = stage.config?.br_tiebreak_mode ? brRounds(stage)
     : Number.isInteger(configured) && configured >= match.round && configured <= 20 ? configured : null
-  const group = rooms === 1 && stage.config?.br_tiebreak_mode === 'final' && !customGroupName(stage.config?.room_names, room) ? 'GRAN FINAL' : brRoomLabel(stage, room).toUpperCase()
-  // En un torneo directo hay un solo grupo: basta con decir la partida.
-  const title = stage.config?.br_tiebreak_mode === 'direct' && rooms === 1 && !customGroupName(stage.config?.room_names, room) ? '' : group + ' · '
+  const mode = stage.config?.br_tiebreak_mode
+  const named = rooms > 1 || customGroupName(stage.config?.room_names, room)
+  const group = brRoomLabel(stage, room).toUpperCase()
+  const phase = mode === 'final' ? !named && 'GRAN FINAL' : mode === 'qualifier' ? 'CLASIFICATORIA' : (stage.name?.trim() || 'Torneo directo').toLocaleUpperCase('es-PE')
+  // El acceso se envía una sola vez, con la primera partida, y sirve para todas: el título dice cuántas son.
+  // Si hiciera falta reenviarlo en otra partida, dice cuál es. Las fases antiguas conservan su título.
+  const title = mode
+    ? [phase, named && group, match.round === 1 ? total + (total === 1 ? ' PARTIDA' : ' PARTIDAS') : 'PARTIDA ' + match.round + ' DE ' + total].filter(Boolean).join(' · ')
+    : group + ' · PARTIDA ' + match.round + (total ? ' DE ' + total : '')
   const lines = [
     'Acceso para *' + team.team_name + '*',
-    '', '*' + title + 'PARTIDA ' + match.round + (total ? ' DE ' + total : '') + '*',
+    '', '*' + title + '*',
     '', '*SLOT: ' + String(slot).padStart(2, '0') + '*',
     'ID: ' + access.game_room_id, 'Contraseña: ' + access.room_password,
   ]

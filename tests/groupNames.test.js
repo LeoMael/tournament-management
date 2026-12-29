@@ -27,5 +27,5 @@ test('el WhatsApp de acceso usa el nombre propio del grupo, también en la gran 
     team: { id: 't', edition_id: 'e', game_key: 'ff', status: 'approved', team_name: 'Equipo', captain_name: 'Capitán', captain_whatsapp: '987654321' },
     access: { match_id: 'm', room_no: 1, game_room_id: '123', room_password: 'abc' },
   }
-  assert.match(new URL(squadAccessLink(context)).searchParams.get('text'), /FINAL U · PARTIDA 1 DE 3/)
+  assert.match(new URL(squadAccessLink(context)).searchParams.get('text'), /\*FINAL U · 3 PARTIDAS\*/)
 })
