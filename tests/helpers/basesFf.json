@@ -1,0 +1,67 @@
+[
+  {
+    "title": "Formato del Torneo y Mapas",
+    "highlight": "Clasificatorias a 2 partidas por sala y Gran Final a 3 partidas en mapas rotativos.",
+    "points": [
+      "Ronda clasificatoria: Se disputa en 2 salas de hasta 12 escuadras cada una. Cada sala juega dos (2) partidas clasificatorias.",
+      "Clasificados a la final: Clasifican a la Gran Final únicamente los seis (6) mejores equipos con mayor puntaje acumulado de cada sala (máximo 12 finalistas).",
+      "Gran Final: Se disputa a tres (3) partidas en mapas rotativos. Todos los clasificados inician desde cero (0) puntos; los puntos de clasificatorias no se trasladan.",
+      "Rotación de mapas: Definidos por la organización al configurar cada sala. Recursos, armas, aditamentos y habilidades de personajes sin restricciones."
+    ]
+  },
+  {
+    "title": "Inscripciones y Requisitos",
+    "highlight": "Escuadras de 4 titulares + 1 suplente opcional. Dispositivos móviles táctiles obligatorios.",
+    "points": [
+      "Estructura de la escuadra: Registro obligatorio de cuatro (4) jugadores titulares y opcionalmente un (1) suplente oficial en la plataforma.",
+      "El Capitán y datos de pago: Canal único oficial de comunicación. Debe registrar WhatsApp de contacto y número de Yape para premios (pueden ser iguales o diferentes).",
+      "Institución y carrera: Datos opcionales en el formulario. El titular del comprobante de pago debe coincidir con el titular del Yape para recibir premios.",
+      "Dispositivos móviles exclusivos: Exclusivamente celulares o tablets táctiles. Terminantemente prohibido el uso de emuladores en PC (BlueStacks, etc.), mandos o gatillos con macros.",
+      "Cupo inicial: 24 escuadras distribuidas en 2 salas de 12 equipos (ampliable por la organización manteniendo máximo 12 escuadras en la Gran Final)."
+    ]
+  },
+  {
+    "title": "Gestión de Salas (Lobby) y Seguridad",
+    "highlight": "Puntualidad estricta, ubicación obligatoria por slot y filtro anticolados.",
+    "points": [
+      "Entrega de credenciales: ID, contraseña y número de slot enviados al WhatsApp de contacto de la escuadra quince (15) minutos antes de la hora fijada.",
+      "Puntualidad y tolerancia: Diez (10) minutos de tolerancia. Partida iniciada no se reinicia bajo ningún motivo.",
+      "Responsabilidad de la escuadra: La partida inicia con los jugadores presentes al vencer la tolerancia. Los ausentes pueden sumarse a la siguiente partida si llegan a tiempo.",
+      "Control de Nicknames: Nicknames tal como aparecen en el juego con sus símbolos. No es obligatorio registrar el ID numérico. Jugadores ajenos a la inscripción serán retirados de la sala.",
+      "Ubicación en Slot: Cada escuadra debe ubicarse obligatoriamente en su número de casilla (Slot del 1 al 12). Equipos mal ubicados que no se corrijan serán retirados.",
+      "Seguridad de contraseñas: Filtrar credenciales a externos o intentar colar jugadores ajenos causará la descalificación inmediata del equipo sin derecho a reembolso."
+    ]
+  },
+  {
+    "title": "Sistema Oficial de Puntuación",
+    "highlight": "Tabla oficial de supervivencia, 1 punto por kill y reglas de desempate oficiales.",
+    "points": [
+      "Puntos por eliminaciones: Un (1) punto por cada baja (kill) confirmada obtenida por los integrantes participantes de la escuadra.",
+      "Puntaje acumulado: Suma de puntos por posición más eliminaciones. En clasificatoria comprende sus dos (2) partidas; en la Gran Final comprende sus tres (3) partidas iniciando desde cero (0) puntos.",
+      "Desempate en clasificatoria: 1.º Criterio: Mayor cantidad de kills totales acumuladas en las 2 partidas | 2.º Criterio: Mejor posición de supervivencia en la 2.ª partida.",
+      "Desempate en la Gran Final: 1.º Criterio: Mayor cantidad de Booyahs en la final | 2.º Criterio: Mayor cantidad de kills en la final | 3.º Criterio: Mejor posición en la 3.ª partida.",
+      "Ausencias: Una escuadra que no participe en una partida recibirá cero (0) puntos en dicha partida.",
+      "Puntos por posiciones:"
+    ]
+  },
+  {
+    "title": "Conducta y Sanciones (Tolerancia Cero)",
+    "highlight": "Cero tolerancia a hacks, toxicidad o alteraciones con baneo permanente.",
+    "points": [
+      "Tolerancia cero a alteraciones: Uso de scripts, antenas, texturas modificadas o programas de terceros causará la descalificación inmediata y baneo permanente de todos los integrantes.",
+      "Respeto mutuo y deportividad: Insultos, provocaciones o toxicidad en el chat global de la sala o canales oficiales se sancionan con deducción de puntos o expulsión.",
+      "Uso del suplente: El suplente oficial solo ingresa si un titular presenta falla técnica acreditada antes del inicio. Prohibido cambiar jugadores una vez iniciada la partida.",
+      "Modalidad virtual: Partidas disputadas exclusivamente de forma online en salas privadas gestionadas por los árbitros."
+    ]
+  },
+  {
+    "title": "Premiación y Podio Oficial",
+    "highlight": "Podio oficial para los 3 mejores y entrega directa al Yape del equipo.",
+    "points": [
+      "Podio premiado: Se premiará a las escuadras que alcancen el 1.º Lugar (Campeón), 2.º Lugar (Subcampeón) y 3.º Lugar (Tercer Puesto) en la Gran Final.",
+      "Premios oficiales: La escala económica y reconocimientos asignados a cada posición del podio será oficializada por la organización antes del inicio de las partidas.",
+      "Entrega de premios: Los premios se transferirán exclusivamente al número de Yape para premios registrado por la escuadra ganadora tras validar los resultados.",
+      "Responsabilidad de pago: La organización realiza una única transferencia por equipo; la distribución interna entre integrantes es responsabilidad exclusiva de la escuadra."
+    ]
+  }
+]

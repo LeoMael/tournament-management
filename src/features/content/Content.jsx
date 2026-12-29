@@ -4,7 +4,9 @@ import { useToast } from '../../app/context/ToastContext'
 import { ErrorBox, PageHeader, Spinner } from '../../shared/components/ui'
 import { GAME_LABEL } from '../../shared/lib/format'
 import { publicUrl, removeFile, uploadFile } from '../../shared/lib/storage'
+import PrepareRules from './PrepareRules'
 import ScoringStageChecks from './ScoringStageChecks'
+import { prepareRules, rulesFormat } from './lib/prepareRules'
 
 const uid = () => crypto.randomUUID()
 
@@ -95,6 +97,7 @@ function RulesEditor({ game, initial, onSaved }) {
   const [removed, setRemoved] = useState([])
   const [busy, setBusy] = useState(false)
   const [openKey, setOpenKey] = useState(null)
+  const [prepared, setPrepared] = useState(null) // { changed, review, previous } tras «Preparar bases»
 
   const update = (key, patch) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)))
   const move = (index, dir) => setRows((rs) => {
@@ -114,6 +117,16 @@ function RulesEditor({ game, initial, onSaved }) {
     setRows((rs) => rs.filter((r) => r.key !== row.key))
     if (row.id) setRemoved((ids) => [...ids, row.id])
   }
+
+  // Solo escribe en el editor; en la web no cambia nada hasta «Guardar reglamento».
+  const prepare = (format) => {
+    try {
+      const { rows: next, changed, review } = prepareRules(rows, format, () => ({ key: uid(), id: null }))
+      if (changed.length) setRows(next)
+      setPrepared({ changed, review, previous: rows })
+    } catch (err) { toast.error(err.message) }
+  }
+  const undoPrepare = () => { setRows(prepared.previous); setPrepared(null) }
 
   const save = async () => {
     if (rows.some((r) => !r.title.trim())) return toast.error('Todas las secciones necesitan un título.')
@@ -138,6 +151,8 @@ function RulesEditor({ game, initial, onSaved }) {
   }
 
   return (
+    <div className="grid" style={{ gap: '1rem' }}>
+    {game.key === 'ff' && <PrepareRules current={rulesFormat(initial.flatMap((r) => r.points))} busy={busy} result={prepared} onPrepare={prepare} onUndo={undoPrepare} />}
     <div className="card">
       <h2>Secciones del reglamento <span className="tag">{rows.length}</span></h2>
       <p className="card-sub">En el sitio se ven como acordeón. Abre una sección para editarla.</p>
@@ -182,6 +197,7 @@ function RulesEditor({ game, initial, onSaved }) {
         <button type="button" className="btn" onClick={add}>Agregar sección</button>
         <button type="button" className="btn btn--primary" disabled={busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar reglamento'}</button>
       </div>
+    </div>
     </div>
   )
 }
