@@ -27,6 +27,7 @@ import { battleRoyaleTotals, brRounds } from '../standings/lib/standings'
 import { useRoundBo } from './lib/useRoundBo'
 import { useScoringReference } from './lib/useScoringReference'
 import ScoringComparison from './components/ScoringComparison'
+import { formatLabel, rulesFormat } from '../content/lib/prepareRules'
 import {
   DEFAULT_PLACEMENT_POINTS, draftBracket, groupStandings, hasPlayableSemis, isBye, isDead, isPassThrough, isThirdPlace, loserOf, maxQualify, settleBracket, numberMatches, pendingLabel, passThroughLabel,
   brPoints, distributeBySizes, equalSizes, resolveSlots, previewStage, qualifyText, roomsNeeded, roundName, totalRounds,
@@ -47,11 +48,11 @@ const BR_MODES = [
 ]
 
 /* ------------------------------ Crear fase ------------------------------ */
-function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scoringReference }) {
+function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scoringReference, rules }) {
   const toast = useToast()
   const types = TYPES_BY_GAME[gameKey]
   const [form, setForm] = useState({
-    name: '', type: types[0], groups: 2, qualify_per_group: 2, best_of: 1, third_place: true, third_bo: 3, lobbies: gameKey === 'ff' ? 2 : 6, br_tiebreak_mode: 'qualifier',
+    name: '', type: types[0], groups: 2, qualify_per_group: 2, best_of: 1, third_place: true, third_bo: 3, lobbies: gameKey === 'ff' ? rules?.rounds ?? 2 : 6, br_tiebreak_mode: rules?.mode ?? 'qualifier',
     placement: DEFAULT_PLACEMENT_POINTS.map(String), kill_points: '1', qualify_count: '',
   })
   // Equipos de cada sala (se reparten al azar con estos tamaños); con más de 12 equipos hacen falta varias salas.
@@ -64,6 +65,8 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
   const mode = BR_MODES.find((item) => item.key === form.br_tiebreak_mode)
   const direct = gameKey === 'ff' && form.type === 'battle_royale' && form.br_tiebreak_mode === 'direct'
+
+  const sameAsRules = !rules || form.br_tiebreak_mode === rules.mode && Number(form.lobbies) === rules.rounds
 
   const create = async (e) => {
     e.preventDefault()
@@ -134,6 +137,9 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
               </button>
             ))}
             <p className="hint">Si hay empate en puntos{direct ? '' : ' en la clasificatoria'}: {mode.tie}.</p>
+            {rules && (sameAsRules
+              ? <p className="hint">Es lo que dicen tus bases: <strong>{formatLabel(rules)}</strong>.</p>
+              : <p className="pv-caption pv-caption--warn" role="alert">Tus bases dicen otra cosa: {formatLabel(rules)}. Si vas a jugar así, cámbialas antes en «Contenido del sitio», pestaña «Reglamento».</p>)}
           </div>
         )}
         <div className="form-row">
@@ -1026,13 +1032,16 @@ export default function Format() {
   const [error, setError] = useState(null)
   const [activeId, setActiveId] = useState(null)
   const [creating, setCreating] = useState(false)
+  const [rules, setRules] = useState(null) // formato que dicen las bases de Free Fire
 
   const load = useCallback(async () => {
-    const [s, t] = await Promise.all([
+    const [s, t, r] = await Promise.all([
       supabase.from('stages').select('*').order('position').order('created_at'),
       supabase.from('registrations').select('id, game_key, team_name, status, edition_id, captain_name, captain_whatsapp, logo_path'),
+      supabase.from('rules_sections').select('points').eq('game_key', 'ff').order('position'),
     ])
     if (s.error || t.error) return setError((s.error || t.error).message)
+    setRules(r.error ? null : rulesFormat(r.data.flatMap((row) => row.points))) // sin bases se elige a mano
     setStages(s.data)
     setTeams(t.data)
   }, [])
@@ -1072,7 +1081,7 @@ export default function Format() {
         <p className="empty">Aún no hay fases para {GAME_LABEL[game]}. Crea la primera con “Nueva fase”.</p>
       )}
       {creating && (
-        <NewStageModal gameKey={game} scoringReference={scoringReference} teams={approved} nextPosition={gameStages.length} onClose={() => setCreating(false)} onCreated={(id) => { setActiveId(id); load() }} />
+        <NewStageModal gameKey={game} rules={game === 'ff' ? rules : null} scoringReference={scoringReference} teams={approved} nextPosition={gameStages.length} onClose={() => setCreating(false)} onCreated={(id) => { setActiveId(id); load() }} />
       )}
     </>
   )
