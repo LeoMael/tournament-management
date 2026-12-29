@@ -13,7 +13,7 @@ test('torneo directo: cambia solo las líneas del formato y no deja nada de la f
   assert.equal(changed.length, 8)
   assert.deepEqual(review, [])
   assert.deepEqual(rows.map((row) => row.id), bases.map((row) => row.id))
-  assert.match(text(rows), /disputan dos \(2\) partidas\. No hay ronda clasificatoria ni Gran Final/)
+  assert.match(text(rows), /disputan dos \(2\) partidas\.(\n|$)/)
   assert.match(text(rows), /Cupo máximo: 12 escuadras/)
   assert.match(text(rows), /Empate excepcional: .*partida adicional/)
   assert.doesNotMatch(text(rows), /tres \(3\)|24 escuadras|finalistas|en la Gran Final/)

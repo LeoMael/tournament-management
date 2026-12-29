@@ -1,6 +1,6 @@
 // Adapta las bases de Free Fire al formato del torneo. Solo cambia las líneas que dependen del formato
 // (cada una empieza con su tema: «Gran Final: …»); el resto de las bases queda como lo escribió el organizador.
-const NUMBERS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']
+export const NUMBERS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']
 export const MAX_ROUNDS = NUMBERS.length - 1
 
 function directTexts(rounds) {
@@ -8,9 +8,9 @@ function directTexts(rounds) {
   const games = `${NUMBERS[rounds]} (${rounds}) ${one ? 'partida' : 'partidas'}`
   const inGames = one ? '' : ` en las ${rounds} partidas`
   return {
-    highlight: `Torneo directo a ${rounds} ${one ? 'partida' : 'partidas'} en una sola sala, sin Gran Final.`,
+    highlight: `Torneo directo a ${rounds} ${one ? 'partida' : 'partidas'} en una sola sala.`,
     format: [
-      `Torneo directo: Todas las escuadras juegan juntas en una sola sala y disputan ${games}. No hay ronda clasificatoria ni Gran Final.`,
+      `Torneo directo: Todas las escuadras juegan juntas en una sola sala y disputan ${games}.`,
       `Clasificación definitiva: ${one ? 'Los puntos de esa partida definen' : `Se suman los puntos de las ${games}. La tabla acumulada define`} los puestos y el podio.`,
     ],
     quota: ['Cupo máximo: 12 escuadras en una única sala.'],
