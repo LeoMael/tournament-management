@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 // Supabase de mentira: responde a `fetch` con datos en memoria y nunca sale a la red.
 // Solo entiende lo que el panel usa. Cualquier otra petición se anota en `imprevistas`
 // y hace fallar la prueba (ver panel.js), aunque la pantalla se trague el error.
@@ -107,6 +109,12 @@ export function crearSupabaseFalso({ datos, rpc = {}, escribibles = [], acceso =
       if (!Object.values(datos).some((filas) => filas.some((fila) => fila.receipt_path === archivo))) throw new Error('comprobante inexistente')
       return responder({ signedURL: `/object/sign/receipts/${archivo}?token=prueba` })
     }
+    // Archivos públicos (por ejemplo, el PDF de las bases): solo si la prueba lo pide con `escribibles: ['archivos']`.
+    if (servicio === 'storage' && escribibles.includes('archivos') && ruta.startsWith('object/public-assets') && ['POST', 'DELETE'].includes(metodo)) {
+      const nombre = metodo === 'POST' ? ruta.slice('object/public-assets/'.length) : JSON.parse(opciones.body).prefixes[0]
+      escrituras.push({ tabla: 'archivos', id: nombre, ...(metodo === 'DELETE' ? { borrado: true } : {}) })
+      return responder(metodo === 'POST' ? { Id: nombre, Key: `public-assets/${nombre}` } : [])
+    }
     if (servicio === 'auth' && acceso && ruta === 'token' && url.searchParams.get('grant_type') === 'password') {
       const { email, password } = JSON.parse(opciones.body)
       return email === acceso.correo && password === acceso.clave
@@ -118,6 +126,8 @@ export function crearSupabaseFalso({ datos, rpc = {}, escribibles = [], acceso =
   }
 
   async function fetchFalso(entrada, opciones = {}) {
+    // Imágenes del propio panel: se leen del proyecto.
+    if (/^\/src\/[\w/.-]+\.png(\?|$)/.test(entrada)) return new Response(await readFile(new URL(`../..${entrada.split('?')[0]}`, import.meta.url)))
     const url = new URL(entrada)
     const metodo = opciones.method ?? 'GET'
     pendientes++

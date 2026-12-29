@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../shared/lib/supabaseClient'
 import { useToast } from '../../app/context/ToastContext'
 import { ErrorBox, PageHeader, Spinner } from '../../shared/components/ui'
@@ -7,6 +7,8 @@ import { publicUrl, removeFile, uploadFile } from '../../shared/lib/storage'
 import PrepareRules from './PrepareRules'
 import ScoringStageChecks from './ScoringStageChecks'
 import { prepareRules, rulesFormat } from './lib/prepareRules'
+import ragnarokLogo from './assets/bases-ragnarok.png?no-inline'
+import freeFireLogo from './assets/bases-free-fire.png?no-inline'
 
 const uid = () => crypto.randomUUID()
 
@@ -91,13 +93,25 @@ function GameTexts({ game, onSaved }) {
 }
 
 /* ------------------------- Secciones del reglamento ------------------------- */
+// El generador pesa, así que se descarga recién cuando se preparan las bases.
+async function rulesPdfFile(format) {
+  const read = async (url) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('no cargaron los logos')
+    return response.arrayBuffer()
+  }
+  const [{ buildRulesPdf }, ragnarok, freeFire] = await Promise.all([import('./lib/rulesPdf'), read(ragnarokLogo), read(freeFireLogo)])
+  return new File([await buildRulesPdf(format, { ragnarok, freeFire })], 'Bases_FF.pdf', { type: 'application/pdf' })
+}
+
 function RulesEditor({ game, initial, onSaved }) {
   const toast = useToast()
   const [rows, setRows] = useState(() => initial.map((r) => ({ key: r.id, id: r.id, title: r.title, highlight: r.highlight, points: r.points.join('\n') })))
   const [removed, setRemoved] = useState([])
   const [busy, setBusy] = useState(false)
   const [openKey, setOpenKey] = useState(null)
-  const [prepared, setPrepared] = useState(null) // { changed, review, previous } tras «Preparar bases»
+  const [prepared, setPrepared] = useState(null) // { changed, review, previous, pdf } tras «Preparar bases»
+  const pdfRun = useRef(0) // solo vale el último PDF pedido
 
   const update = (key, patch) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)))
   const move = (index, dir) => setRows((rs) => {
@@ -123,10 +137,25 @@ function RulesEditor({ game, initial, onSaved }) {
     try {
       const { rows: next, changed, review } = prepareRules(rows, format, () => ({ key: uid(), id: null }))
       if (changed.length) setRows(next)
-      setPrepared({ changed, review, previous: rows })
+      setPrepared({ changed, review, previous: rows, pdf: {} })
+      const run = ++pdfRun.current
+      const setPdf = (pdf) => { if (run === pdfRun.current) setPrepared((old) => old && { ...old, pdf }) }
+      rulesPdfFile(format)
+        .then((file) => setPdf({ file, url: URL.createObjectURL(file), publish: true }))
+        .catch((err) => setPdf({ error: err.message }))
     } catch (err) { toast.error(err.message) }
   }
-  const undoPrepare = () => { setRows(prepared.previous); setPrepared(null) }
+  const undoPrepare = () => { pdfRun.current++; setRows(prepared.previous); setPrepared(null) }
+  // Sube el PDF nuevo, lo enlaza al juego y recién entonces quita el anterior (los de ediciones archivadas están protegidos).
+  const publishPdf = async (file) => {
+    const path = await uploadFile('public-assets', file, { allowPdf: true })
+    const { error } = await supabase.from('games').update({ rules_pdf_path: path, updated_at: new Date().toISOString() }).eq('key', game.key).select('key').single()
+    if (error) {
+      await removeFile('public-assets', path)
+      throw new Error(error.message)
+    }
+    if (game.rules_pdf_path) await removeFile('public-assets', game.rules_pdf_path)
+  }
 
   const save = async () => {
     if (rows.some((r) => !r.title.trim())) return toast.error('Todas las secciones necesitan un título.')
@@ -142,17 +171,24 @@ function RulesEditor({ game, initial, onSaved }) {
         ? await supabase.from('rules_sections').update(payload[i]).eq('id', rows[i].id)
         : await supabase.from('rules_sections').insert(payload[i]))
     }
-    setBusy(false)
     const failed = results.find((r) => r.error)
-    if (failed) return toast.error(failed.error.message)
-    toast.success('Reglamento guardado.')
+    if (failed) { setBusy(false); return toast.error(failed.error.message) }
+    const pdf = prepared?.pdf.publish ? prepared.pdf.file : null
+    try {
+      if (pdf) await publishPdf(pdf)
+      toast.success(pdf ? 'Reglamento y PDF publicados.' : 'Reglamento guardado.')
+    } catch (err) {
+      toast.error(`Los textos se guardaron, pero el PDF no: ${err.message}`)
+    }
+    setBusy(false)
     setRemoved([])
     onSaved()
   }
 
   return (
     <div className="grid" style={{ gap: '1rem' }}>
-    {game.key === 'ff' && <PrepareRules current={rulesFormat(initial.flatMap((r) => r.points))} busy={busy} result={prepared} onPrepare={prepare} onUndo={undoPrepare} />}
+    {game.key === 'ff' && <PrepareRules current={rulesFormat(initial.flatMap((r) => r.points))} busy={busy} result={prepared} onPrepare={prepare} onUndo={undoPrepare}
+      onPdfChange={(publish) => setPrepared((old) => ({ ...old, pdf: { ...old.pdf, publish } }))} />}
     <div className="card">
       <h2>Secciones del reglamento <span className="tag">{rows.length}</span></h2>
       <p className="card-sub">En el sitio se ven como acordeón. Abre una sección para editarla.</p>
@@ -195,7 +231,7 @@ function RulesEditor({ game, initial, onSaved }) {
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
         <button type="button" className="btn" onClick={add}>Agregar sección</button>
-        <button type="button" className="btn btn--primary" disabled={busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar reglamento'}</button>
+        <button type="button" className="btn btn--primary" disabled={busy || Boolean(prepared && !prepared.pdf.url && !prepared.pdf.error)} onClick={save}>{busy ? 'Guardando…' : 'Guardar reglamento'}</button>
       </div>
     </div>
     </div>

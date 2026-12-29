@@ -7,7 +7,7 @@ const MODES = [
 ]
 
 // Escribe en el editor las líneas de las bases que dependen del formato. No guarda nada: eso lo decide el organizador.
-export default function PrepareRules({ current, onPrepare, onUndo, result, busy }) {
+export default function PrepareRules({ current, onPrepare, onUndo, onPdfChange, result, busy }) {
   const [mode, setMode] = useState(current?.mode ?? 'direct')
   const [rounds, setRounds] = useState(current?.mode === 'direct' ? current.rounds : 2)
   return (
@@ -31,18 +31,26 @@ export default function PrepareRules({ current, onPrepare, onUndo, result, busy 
       </div>
       {result && <div className="prepare-rules__result" role="status">
         {result.changed.length === 0
-          ? <p>Tus bases ya estaban escritas para este formato.</p>
+          ? <p>Los textos ya estaban escritos para este formato.</p>
           : <>
             <p><strong>Listo, todavía sin guardar.</strong> Estas líneas son nuevas. Léelas y toca «Guardar reglamento».</p>
             <ul>{result.changed.map((line) => <li key={line}>{line}</li>)}</ul>
             <button type="button" className="btn btn--sm btn--ghost" disabled={busy} onClick={onUndo}>Deshacer</button>
           </>}
+        {result.pdf.error
+          ? <p className="pv-caption pv-caption--warn" role="alert">No se pudo armar el PDF: {result.pdf.error}. Al guardar solo cambian los textos.</p>
+          : result.pdf.url
+            ? <p className="prepare-rules__pdf">
+              <label className="check"><input type="checkbox" checked={result.pdf.publish} disabled={busy} onChange={(e) => onPdfChange(e.target.checked)} />Al guardar, publicar también el PDF</label>
+              <a href={result.pdf.url} target="_blank" rel="noopener noreferrer">Ver el PDF ↗</a>
+            </p>
+            : <p className="hint">Armando el PDF…</p>}
         {result.review.length > 0 && <>
           <p><strong>Revisa también estas líneas:</strong> parecen hablar del otro formato.</p>
           <ul>{result.review.map((line) => <li key={line}>{line}</li>)}</ul>
         </>}
       </div>}
-      <p className="hint">Al crear la fase, «Nueva fase» trae puesto este mismo formato. El PDF es aparte: se sube en «Documento y textos».</p>
+      <p className="hint">Con «Guardar reglamento» se publican los textos y el PDF. Al crear la fase, «Nueva fase» trae puesto este mismo formato.</p>
     </section>
   )
 }
