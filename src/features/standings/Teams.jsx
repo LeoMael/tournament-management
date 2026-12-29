@@ -4,6 +4,7 @@ import { useToast } from '../../app/context/ToastContext'
 import { ErrorBox, Modal, PageHeader, Spinner, StatusBadge } from '../../shared/components/ui'
 import { GAME_LABEL, money } from '../../shared/lib/format'
 import { publicUrl } from '../../shared/lib/storage'
+import TeamLogo from '../../shared/components/TeamLogo'
 import { computeStandings, currentFfStandings, teamPhases } from './lib/standings'
 import { isThirdPlace, loserOf, resolveSlots, totalRounds } from '../stages/lib/bracket'
 import { groupLabel, roomOfStage } from '../stages/lib/rooms'
@@ -103,7 +104,7 @@ function PodioSection({ top3, prizes, game }) {
               <div className="podio-card-body">
                 <div className="podio-avatar-wrap">
                   {logoUrl ? (
-                    <img src={logoUrl} alt={team.team_name} className="podio-logo" />
+                    <TeamLogo logo={logoUrl} alt={team.team_name} className="podio-logo" />
                   ) : (
                     <span className="podio-logo-placeholder">
                       {team.team_name.charAt(0).toUpperCase()}
@@ -313,7 +314,7 @@ export default function Teams() {
                   <td><span className={`dot ${open ? 'dot--on' : ''}`} /></td>
                   <td>
                     <div className="team-cell team-cell--inline">
-                      {logo && <img src={logo} alt="" className="table-logo" loading="lazy" />}
+                      {logo && <TeamLogo logo={logo} className="table-logo" loading="lazy" />}
                       <strong className="team-name">{team.team_name}</strong>
                       {team.status === 'withdrawn' && <span className="badge badge--withdrawn">Retirado</span>}
                     </div>

@@ -9,6 +9,7 @@ import { ErrorBox, Modal, PageHeader, Spinner, StatusBadge } from '../../shared/
 import { dateTime, GAME_LABEL, money, STATUS_LABEL, whatsappUrl } from '../../shared/lib/format'
 import { downloadCsv } from '../../shared/lib/csv'
 import { publicUrl, removeFile, signedReceiptUrl, uploadFile } from '../../shared/lib/storage'
+import TeamLogo from '../../shared/components/TeamLogo'
 import TeamConfirmationButton from './components/TeamConfirmationButton'
 import TeamListVisibility from './components/TeamListVisibility'
 import TeamRoster from './components/TeamRoster'
@@ -227,7 +228,7 @@ function Detail({ reg, gamePrice, startRejecting = false, onReview, onClose, onC
   return (
     <Modal title={reg.team_name} onClose={onClose} footer={footer} wide className="registration-detail">
       <div style={{ display: 'flex', gap: '.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        {logo && <img src={logo} alt="" className="logo-thumb" />}
+        {logo && <TeamLogo logo={logo} className="logo-thumb" />}
         {logo && <button className="btn btn--sm" type="button" disabled={busy || downloadingLogo} onClick={downloadLogo}>{downloadingLogo ? 'Descargando…' : 'Descargar logo'}</button>}
         {!logo && <small className="hint">Sin logo registrado</small>}
         {isAdmin && !individualPayments && <>
@@ -427,7 +428,7 @@ export default function Registrations() {
               const logo = publicUrl('team-logos', r.logo_path)
               return (
                 <tr key={r.id}>
-                  <td className="registration-logo">{logo ? <img src={logo} alt="" className="logo-thumb" loading="lazy" /> : <div className="logo-thumb logo-thumb--empty" aria-hidden="true">{r.team_name[0]}</div>}</td>
+                  <td className="registration-logo">{logo ? <TeamLogo logo={logo} className="logo-thumb" loading="lazy" /> : <div className="logo-thumb logo-thumb--empty" aria-hidden="true">{r.team_name[0]}</div>}</td>
                   <td className="registration-team">
                     <div className="team-cell">
                       <span>{r.team_name}</span>
