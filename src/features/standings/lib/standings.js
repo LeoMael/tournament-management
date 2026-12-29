@@ -119,10 +119,20 @@ function roundLabel(round, total) {
   return `Ronda ${round}`
 }
 
+// Partidas que cuentan en la fase: 2 en la clasificatoria, 3 en la Gran Final y las que se eligieron
+// en el panel (`lobbies`) para un torneo directo, que se juega sin final. Las fases antiguas no tienen límite.
+export function brRounds(stage) {
+  const mode = stage?.config?.br_tiebreak_mode
+  if (mode === 'qualifier') return 2
+  if (mode === 'final') return 3
+  if (mode === 'direct') return Math.max(1, Math.floor(Number(stage.config.lobbies)) || 1)
+  return Infinity
+}
+
 // Tabla de la fase: las reglas nuevas distinguen clasificatoria y final; las antiguas no se reinterpretan.
 export function battleRoyaleTotals(teams, results, { stage, matches = [] } = {}) {
   const mode = stage?.game_key === 'ff' ? stage.config?.br_tiebreak_mode : null
-  const regulationRounds = mode === 'qualifier' ? 2 : mode === 'final' ? 3 : Infinity
+  const regulationRounds = mode ? brRounds(stage) : Infinity
   const scopedMatches = stage ? matches.filter((m) => m.stage_id === stage.id && m.round <= regulationRounds) : matches
   const matchIds = new Set(scopedMatches.map((m) => m.id))
   const lastRound = mode ? regulationRounds : Math.max(0, ...scopedMatches.map((m) => m.round))
@@ -144,13 +154,13 @@ export function battleRoyaleTotals(teams, results, { stage, matches = [] } = {})
 
 export function compareBattleRoyale(a, b, mode) {
   if (mode === 'qualifier') return b.points - a.points || b.kills - a.kills || (a.lastPlacement ?? Infinity) - (b.lastPlacement ?? Infinity) || 0
-  if (mode === 'final') return b.points - a.points || b.wins - a.wins || b.kills - a.kills || (a.lastPlacement ?? Infinity) - (b.lastPlacement ?? Infinity) || 0
+  if (mode === 'final' || mode === 'direct') return b.points - a.points || b.wins - a.wins || b.kills - a.kills || (a.lastPlacement ?? Infinity) - (b.lastPlacement ?? Infinity) || 0
   return b.points - a.points || b.wins - a.wins || b.kills - a.kills
 }
 
 export const brTieDescription = (stage) => stage.config?.br_tiebreak_mode === 'qualifier'
   ? 'Puntos → kills acumuladas → posición en la última partida. Sin Booyahs como desempate.'
-  : stage.config?.br_tiebreak_mode === 'final'
+  : ['final', 'direct'].includes(stage.config?.br_tiebreak_mode)
     ? 'Puntos → Booyahs → kills → posición en la última partida. Solo resultados de esta fase.'
     : 'Regla anterior: puntos → Booyahs → kills.'
 

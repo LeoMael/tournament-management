@@ -55,3 +55,12 @@ test('no inventa fecha si la partida no tiene horario', () => {
   const link = new URL(squadAccessLink({ ...context, match: { ...context.match, scheduled_at: null } }))
   assert.ok(!link.searchParams.get('text').includes('Fecha y hora:'))
 })
+
+test('torneo directo anuncia la partida sin hablar de grupo, clasificatoria ni final', () => {
+  const stage = { ...context.stage, config: { ...context.stage.config, rooms: 1, br_tiebreak_mode: 'direct', lobbies: 2 } }
+  const message = (round) => new URL(squadAccessLink({ ...context, stage, room: 1, access: { ...context.access, room_no: 1 }, match: { ...context.match, round } })).searchParams.get('text')
+  assert.match(message(1), /\*PARTIDA 1 DE 2\*/)
+  assert.match(message(1), /2 partidas en esta misma sala/)
+  assert.match(message(2), /\*PARTIDA 2 DE 2\*/)
+  assert.doesNotMatch(message(1) + message(2), /GENERAL|GRUPO|CLASIFICATORIA|FINAL ·/)
+})

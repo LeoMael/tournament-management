@@ -23,7 +23,7 @@ import ContinueStageModal from './components/ContinueStageModal'
 import SlotCard from './components/SlotCard'
 import ContinueBrModal from './components/ContinueBrModal'
 import ChampionModal from './components/ChampionModal'
-import { battleRoyaleTotals } from '../standings/lib/standings'
+import { battleRoyaleTotals, brRounds } from '../standings/lib/standings'
 import { useRoundBo } from './lib/useRoundBo'
 import { useScoringReference } from './lib/useScoringReference'
 import ScoringComparison from './components/ScoringComparison'
@@ -38,6 +38,13 @@ const STAGE_TYPES = {
   battle_royale: 'Battle Royale (partidas por puntos)',
 }
 const TYPES_BY_GAME = { mlbb: ['groups', 'single_elim'], ff: ['battle_royale', 'groups'] }
+
+// Cómo se juega el torneo de Free Fire: decide las partidas y el desempate de la fase que se crea.
+// La Gran Final no se elige aquí: se crea con «Continuar fase» al terminar la clasificatoria.
+const BR_MODES = [
+  { key: 'direct', name: 'Torneo directo', text: 'Todos juegan juntos y ganan los que sumen más puntos. No hay final.', detail: 'Tú eliges cuántas partidas', rounds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], start: 2, tie: 'Booyahs, luego kills y luego la mejor posición en la última partida', example: 'Ej.: Torneo relámpago' },
+  { key: 'qualifier', name: 'Clasificatoria y Gran Final', text: 'Primero la clasificatoria. Al terminar tocas «Continuar fase» y los mejores pasan a la final.', detail: '2 partidas y después 3 de la final', rounds: [2], tie: 'kills y luego la mejor posición en la última partida', example: 'Ej.: Clasificatoria' },
+]
 
 /* ------------------------------ Crear fase ------------------------------ */
 function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scoringReference }) {
@@ -55,6 +62,8 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
   const [roundBo, setRoundBo] = useRoundBo(bracketRounds)
   const [busy, setBusy] = useState(false)
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const mode = BR_MODES.find((item) => item.key === form.br_tiebreak_mode)
+  const direct = gameKey === 'ff' && form.type === 'battle_royale' && form.br_tiebreak_mode === 'direct'
 
   const create = async (e) => {
     e.preventDefault()
@@ -73,7 +82,9 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
       }
     }
     if (form.type === 'battle_royale') {
-      if (gameKey === 'ff' && Number(form.lobbies) !== (form.br_tiebreak_mode === 'final' ? 3 : 2)) return toast.error('Las bases establecen 2 partidas clasificatorias o 3 en la Gran Final.')
+      if (gameKey === 'ff' && direct && !mode.rounds.includes(Number(form.lobbies))) return toast.error('Elige cuántas partidas tendrá el torneo directo.')
+      if (gameKey === 'ff' && direct && roomSizes.length > 1) return toast.error('El torneo directo se juega en un solo grupo de hasta 12 equipos. Con más equipos usa clasificatoria y Gran Final.')
+      if (gameKey === 'ff' && !direct && Number(form.lobbies) !== 2) return toast.error('La clasificatoria se juega a 2 partidas.')
       const pts = form.placement.map((v) => (v === '' ? NaN : Number(v)))
       if (pts.some((v) => !Number.isFinite(v) || v < 0)) return toast.error('Revisa los puntos por puesto: cada casilla debe tener un número.')
       if (!Number.isFinite(Number(form.kill_points)) || Number(form.kill_points) < 0) return toast.error('Puntos por kill inválidos.')
@@ -83,7 +94,7 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
       if (roomSizes.length > 1) { config.rooms = roomSizes.length; config.room_of = distributeBySizes(ids, roomSizes) }
       config.slot_of = resolveSlots(teams, (id) => config.room_of?.[id] ?? 1, {})
       const q = Math.floor(Number(form.qualify_count))
-      if (form.qualify_count !== '' && q >= 1) config.qualify_count = q
+      if (!direct && form.qualify_count !== '' && q >= 1) config.qualify_count = q
     }
     if (form.type === 'groups' && (form.groups < 1 || form.groups > Math.floor(ids.length / 2))) {
       return toast.error(`Cantidad de grupos inválida (1–${Math.floor(ids.length / 2)}).`)
@@ -113,9 +124,21 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
     <Modal title="Nueva fase" onClose={onClose} wide={form.type === 'groups'} xwide={form.type === 'battle_royale' || form.type === 'single_elim'}>
       <form onSubmit={create} className="grid" style={{ gap: '.9rem' }}>
         <p className="hint">El sorteo es aleatorio entre los equipos aprobados de {GAME_LABEL[gameKey]}.</p>
+        {form.type === 'battle_royale' && (
+          <div className="br-modes" role="group" aria-label="¿Cómo se jugará?">
+            <h3>¿Cómo se jugará?</h3>
+            {BR_MODES.map(({ key, name, text, detail, rounds, start }) => (
+              <button type="button" className="br-mode" key={key} aria-pressed={key === form.br_tiebreak_mode}
+                onClick={() => setForm((old) => ({ ...old, br_tiebreak_mode: key, lobbies: start ?? rounds[0] }))}>
+                <strong>{name}</strong><span>{text}</span><small>{detail}</small>
+              </button>
+            ))}
+            <p className="hint">Si hay empate en puntos{direct ? '' : ' en la clasificatoria'}: {mode.tie}.</p>
+          </div>
+        )}
         <div className="form-row">
           <label className="field"><span>Nombre</span>
-            <input value={form.name} maxLength={60} placeholder="Ej.: Fase de grupos" onChange={(e) => set('name', e.target.value)} />
+            <input value={form.name} maxLength={60} placeholder={form.type === 'battle_royale' ? mode.example : 'Ej.: Fase de grupos'} onChange={(e) => set('name', e.target.value)} />
           </label>
           <label className="field"><span>Tipo</span>
             <select value={form.type} onChange={(e) => set('type', e.target.value)}>
@@ -124,7 +147,9 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
           </label>
           {form.type === 'battle_royale' && (
             <label className="field"><span>N.º de partidas</span>
-              <input type="number" min="1" max="20" value={form.lobbies} onChange={(e) => set('lobbies', e.target.value)} />
+              <select value={form.lobbies} onChange={(e) => set('lobbies', Number(e.target.value))}>
+                {mode.rounds.map((n) => <option key={n} value={n}>{n} {n === 1 ? 'partida' : 'partidas'}</option>)}
+              </select>
             </label>
           )}
         </div>
@@ -155,9 +180,6 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
             onThirdBo={form.third_place && canThirdPlace ? (v) => set('third_bo', v) : null} />
         )}
         {form.type === 'battle_royale' && (
-          <label className="field"><span>Desempate de la fase</span><select value={form.br_tiebreak_mode} onChange={(e) => setForm((old) => ({ ...old, br_tiebreak_mode: e.target.value, lobbies: e.target.value === 'final' ? 3 : 2 }))}><option value="qualifier">Clasificatoria: kills y última posición</option><option value="final">Gran Final: Booyahs, kills y última posición</option></select></label>
-        )}
-        {form.type === 'battle_royale' && (
           <div className="nf-cols">
             <div className="nf-col">
               <section className="nf-section">
@@ -177,13 +199,16 @@ function NewStageModal({ gameKey, teams, nextPosition, onClose, onCreated, scori
               </section>
             </div>
             <div className="nf-col">
-              <section className="nf-section">
+              {direct ? <section className="nf-section">
+                <h3>3 · Ganadores</h3>
+                <p className="hint">{form.lobbies === 1 ? 'Se juega 1 partida' : `Se suman las ${form.lobbies} partidas`} y ganan los 3 primeros de la tabla. Al terminar, usa «Confirmar podio (Top 3)».</p>
+              </section> : <section className="nf-section">
                 <h3>3 · Clasificación (opcional)</h3>
                 <label className="field"><span>{roomSizes.length > 1 ? 'Pasan por grupo' : 'Pasan a la siguiente fase'}</span>
                   <input type="number" min="1" max={Math.min(...roomSizes)} placeholder="Ej.: 6" value={form.qualify_count} onChange={(e) => set('qualify_count', e.target.value)} />
                 </label>
                 {Number(form.qualify_count) >= 1 && <p className="hint">Pasarán <b>{roomSizes.reduce((sum, size) => sum + Math.min(size, Number(form.qualify_count)), 0)}</b> equipos en total.</p>}
-              </section>
+              </section>}
               <StagePreview type={form.type} total={teams.length} config={{ ...form }} roundBo={roundBo} roomSizes={roomSizes} />
             </div>
           </div>
@@ -446,13 +471,21 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
     setBusyMatch(null)
   }
 
+  // En un torneo directo, la cantidad de partidas que cuentan (panel y web) sigue a las que existen.
+  const directStage = stage.config?.br_tiebreak_mode === 'direct'
+  const saveDirectRounds = async (lobbies) => {
+    if (!directStage) return null
+    const { error: err } = await supabase.from('stages').update({ config: { ...stage.config, lobbies } }).eq('id', stage.id)
+    return err
+  }
   // Battle Royale: agregar una partida al final y borrar solo las pendientes (renumerando las siguientes).
   const addLobby = async () => {
-    const limit = stage.config?.br_tiebreak_mode === 'qualifier' ? 2 : stage.config?.br_tiebreak_mode === 'final' ? 3 : Infinity
+    const limit = directStage ? 20 : brRounds(stage)
     if (data.matches.length >= limit) return toast.error('Esta fase ya tiene sus partidas reglamentarias. El desempate excepcional no se suma a este acumulado.')
     setBusyMatch('lobby')
     const next = Math.max(0, ...data.matches.map((m) => m.round)) + 1
-    const { error: err } = await supabase.from('matches').insert({ stage_id: stage.id, round: next, position: 0 })
+    const { error: problem } = await supabase.from('matches').insert({ stage_id: stage.id, round: next, position: 0 })
+    const err = problem ?? await saveDirectRounds(next)
     setBusyMatch(null)
     if (err) return toast.error(err.message)
     toast.success(`Partida ${next} agregada.`)
@@ -460,15 +493,16 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
   }
   const deleteLobby = async (match) => {
     if (match.status === 'completed') return toast.error('Solo se pueden borrar partidas pendientes.')
+    if (directStage && data.matches.length === 1) return toast.error('El torneo necesita al menos 1 partida.')
     if (!window.confirm(`¿Eliminar la Partida ${match.round}? Las siguientes se renumeran.`)) return
     setBusyMatch('lobby')
     const del = await supabase.from('matches').delete().eq('id', match.id)
     if (del.error) { setBusyMatch(null); return toast.error(del.error.message) }
     const later = data.matches.filter((m) => m.round > match.round)
     const moved = await Promise.all(later.map((m) => supabase.from('matches').update({ round: m.round - 1 }).eq('id', m.id)))
+    const failed = moved.find((r) => r.error)?.error ?? await saveDirectRounds(data.matches.length - 1)
     setBusyMatch(null)
-    const failed = moved.find((r) => r.error)
-    if (failed) toast.error(failed.error.message)
+    if (failed) toast.error(failed.message)
     else toast.success('Partida eliminada.')
     refresh()
   }
@@ -862,7 +896,7 @@ function StageView({ stage, teamsById, nextPosition, onChanged, onDeleted, onCon
               <button className="btn" onClick={() => setEditingRooms(true)} type="button">Grupos ({Number(stage.config?.rooms) || 1})</button>
               {stage.game_key === 'ff' && <button className="btn btn--ok" type="button" onClick={() => setShowFfAccess(true)}>Accesos de sala</button>}
               <button className="btn btn--gold" onClick={() => setChoosingChampion(true)} type="button">{stage.config?.champion ? 'Editar podio oficial' : 'Confirmar podio (Top 3)'}</button>
-              <button className="btn btn--cta" onClick={() => setContinuingBr(true)} type="button">Continuar fase <span aria-hidden="true">→</span></button>
+              {stage.config?.br_tiebreak_mode !== 'direct' && <button className="btn btn--cta" onClick={() => setContinuingBr(true)} type="button">Continuar fase <span aria-hidden="true">→</span></button>}
             </>
           )}
           {stage.type === 'groups' && (

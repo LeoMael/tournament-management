@@ -51,6 +51,20 @@ export function crearSupabaseFalso({ datos, rpc = {}, escribibles = [], acceso =
       columnas(tabla, Object.keys(cambios))
       filas.forEach((fila) => { Object.assign(fila, cambios); escrituras.push({ tabla, id: fila.id ?? fila.key, cambios }) })
       if (!cabeceras.get('Prefer')?.includes('return=representation')) return responder(null, 204)
+    } else if (metodo === 'POST' || metodo === 'DELETE') {
+      if (!escribibles.includes(tabla)) throw new Error(`esta prueba no permite modificar ${tabla}`)
+      if (metodo === 'DELETE') {
+        filas.forEach((fila) => escrituras.push({ tabla, id: fila.id, borrado: true }))
+        datos[tabla] = datos[tabla].filter((fila) => !filas.includes(fila))
+      } else {
+        const nueva = JSON.parse(opciones.body)
+        columnas(tabla, Object.keys(nueva))
+        const vacia = Object.fromEntries(Object.keys(datos[tabla][0] ?? {}).map((columna) => [columna, null]))
+        const fila = { ...vacia, status: 'scheduled', ...nueva, id: `nueva-${tabla}-${datos[tabla].length + 1}` }
+        datos[tabla].push(fila)
+        escrituras.push({ tabla, id: fila.id, nueva })
+      }
+      return responder(null, metodo === 'POST' ? 201 : 204)
     } else if (metodo !== 'GET') throw new Error('método no contemplado')
 
     if (order) {

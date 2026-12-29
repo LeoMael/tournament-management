@@ -184,5 +184,52 @@ probarPantalla('Nueva fase: el sorteo cuenta los equipos aprobados del juego', {
   await panel.pulsar('+ Nueva fase')
   await panel.espera('entre los equipos aprobados de Free Fire')
   await panel.escribir('Tipo', 'battle_royale')
-  await panel.espera('Booyah')
+  await panel.espera('¿Cómo se jugará?')
+})
+
+probarPantalla('Torneo directo: se elige cuántas partidas y no pide clasificados', { ruta }, async (panel) => {
+  await panel.espera('Cóndores Rojos')
+  await panel.pulsar(/Nueva fase/)
+  await panel.espera('3 · Clasificación (opcional)')
+  await panel.pulsar(/^Torneo directo/)
+  await panel.espera('Se suman las 2 partidas y ganan los 3 primeros de la tabla.')
+  assert.ok(!panel.texto().includes('Pasan a la siguiente fase'))
+  await panel.escribir('N.º de partidas', '4')
+  await panel.espera('Se suman las 4 partidas')
+  await panel.escribir('N.º de partidas', '1')
+  await panel.espera('Se juega 1 partida y ganan')
+})
+
+const directo = crearDatos()
+directo.stages.filter((fase) => fase.id === 'ff-clasificatoria').forEach((fase) => {
+  fase.name = 'Relámpago'
+  fase.config = { ...fase.config, br_tiebreak_mode: 'direct', rooms: 1, room_of: {}, room_names: {}, qualify_count: undefined }
+})
+probarPantalla('Torneo directo: termina en el podio, sin continuar a otra fase', { ruta, datos: directo }, async (panel) => {
+  await panel.espera('Cóndores Rojos')
+  await panel.pulsar('Relámpago')
+  await panel.espera('Puntos → Booyahs → kills → posición en la última partida.')
+  assert.match(panel.texto(), /Confirmar podio \(Top 3\)/)
+  assert.doesNotMatch(panel.texto(), /Continuar fase|Pasan a la siguiente fase/)
+})
+
+const ampliable = crearDatos()
+ampliable.stages.filter((fase) => fase.id === 'ff-clasificatoria').forEach((fase) => {
+  fase.name = 'Relámpago'
+  fase.config = { ...fase.config, br_tiebreak_mode: 'direct', rooms: 1, room_of: {}, room_names: {}, qualify_count: undefined }
+})
+probarPantalla('Torneo directo: agregar o quitar una partida cambia las que cuentan', { ruta, datos: ampliable, escribibles: ['matches', 'stages'], confirma: true }, async (panel) => {
+  const partidas = () => panel.datos.matches.filter((partida) => partida.stage_id === 'ff-clasificatoria').length
+  const cuentan = () => panel.datos.stages.find((fase) => fase.id === 'ff-clasificatoria').config.lobbies
+  await panel.espera('Cóndores Rojos')
+  await panel.pulsar('Relámpago')
+  await panel.espera('Puntos → Booyahs')
+  await panel.pulsar('+ Agregar')
+  await panel.hasta(() => cuentan() === 3, 'tres partidas que cuentan')
+  assert.equal(partidas(), 3)
+  await panel.reposo()
+  await panel.pulsar('Eliminar partida 3')
+  await panel.hasta(() => cuentan() === 2, 'dos partidas que cuentan')
+  assert.equal(partidas(), 2)
+  await panel.reposo()
 })

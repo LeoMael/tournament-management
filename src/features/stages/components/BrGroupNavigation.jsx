@@ -1,11 +1,13 @@
 import { brRoomLabel, lobbyState, roomState, STATE_LABEL } from '../lib/rooms'
 import { shortDateTime } from '../../../shared/lib/format'
+import { brRounds } from '../../standings/lib/standings'
 
 export default function BrGroupNavigation({ stage, matches, results, teams, view, onSelect, busy, onAddLobby, onDeleteLobby }) {
   const rooms = Number(stage.config?.rooms) || 1
   const roomList = Array.from({ length: rooms }, (_, i) => i + 1)
   const ordered = [...matches].sort((a, b) => a.round - b.round)
-  const limit = stage.config?.br_tiebreak_mode === 'qualifier' ? 2 : stage.config?.br_tiebreak_mode === 'final' ? 3 : Infinity
+  // En un torneo directo se pueden agregar partidas después de crearlo.
+  const limit = stage.config?.br_tiebreak_mode === 'direct' ? 20 : brRounds(stage)
   const removable = ordered.filter((match) => lobbyState(stage, match.id, results, teams) === 'idle')
   const selected = (kind, room, matchId) => view.kind === kind && view.room === room && (kind === 'table' || view.matchId === matchId)
 

@@ -1,5 +1,6 @@
 import { whatsappPhone } from '../../../shared/lib/soloWhatsApp.js'
 import { brRoomLabel, customGroupName } from './rooms.js'
+import { brRounds } from '../../standings/lib/standings.js'
 
 export function squadAccessLink({ stage, match, room, team, slot, access, closed = false }) {
   const phone = whatsappPhone(team?.captain_whatsapp)
@@ -11,12 +12,14 @@ export function squadAccessLink({ stage, match, room, team, slot, access, closed
     || stage.config?.participants && !stage.config.participants.includes(team.id)
     || access?.match_id !== match.id || access?.room_no !== room || !access.game_room_id?.trim() || !access.room_password?.trim()) return null
   const configured = Number(stage.config?.lobbies)
-  const total = stage.config?.br_tiebreak_mode === 'qualifier' ? 2 : stage.config?.br_tiebreak_mode === 'final' ? 3
+  const total = stage.config?.br_tiebreak_mode ? brRounds(stage)
     : Number.isInteger(configured) && configured >= match.round && configured <= 20 ? configured : null
   const group = rooms === 1 && stage.config?.br_tiebreak_mode === 'final' && !customGroupName(stage.config?.room_names, room) ? 'GRAN FINAL' : brRoomLabel(stage, room).toUpperCase()
+  // En un torneo directo hay un solo grupo: basta con decir la partida.
+  const title = stage.config?.br_tiebreak_mode === 'direct' && rooms === 1 && !customGroupName(stage.config?.room_names, room) ? '' : group + ' · '
   const lines = [
     'Acceso para *' + team.team_name + '*',
-    '', '*' + group + ' · PARTIDA ' + match.round + (total ? ' DE ' + total : '') + '*',
+    '', '*' + title + 'PARTIDA ' + match.round + (total ? ' DE ' + total : '') + '*',
     '', '*SLOT: ' + String(slot).padStart(2, '0') + '*',
     'ID: ' + access.game_room_id, 'Contraseña: ' + access.room_password,
   ]

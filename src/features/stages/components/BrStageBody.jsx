@@ -23,6 +23,7 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
   const rooms = Number(stage.config?.rooms) || 1
   const roomOf = roomOfStage(stage)
   const qualifyCount = Number(stage.config?.qualify_count) || 0
+  const direct = stage.config?.br_tiebreak_mode === 'direct' // sin fase siguiente
   const champion = stage.config?.champion
   const podium = stage.config?.podium || (champion ? [champion] : [])
   const totals = battleRoyaleTotals(teams, results, { stage, matches })
@@ -137,10 +138,10 @@ export default function BrStageBody({ stage, matches, results, teams, teamName, 
     panel = (
       <div className="card">
         <h2>{rooms > 1 ? `${label(view.room)} · tabla acumulada` : 'Tabla general'}
-          <label className="qualify-field">{rooms > 1 ? 'Pasan por grupo' : 'Pasan a la siguiente fase'}
+          {!direct && <label className="qualify-field">{rooms > 1 ? 'Pasan por grupo' : 'Pasan a la siguiente fase'}
             <input type="number" min="0" max={rows.length || undefined} placeholder="—" defaultValue={qualifyCount || ''} key={qualifyCount}
               onBlur={(e) => { if (Number(e.target.value || 0) !== qualifyCount) onSetQualify(e.target.value) }} />
-          </label>
+          </label>}
         </h2>
         <div className="foot-actions" style={{ marginBottom: 12 }}>
           <span className="hint">Un solo prompt para todas las partidas de este grupo. En la IA indica «Partida 1», «Partida 2», etc.</span>

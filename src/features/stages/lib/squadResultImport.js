@@ -1,5 +1,6 @@
 import { brPoints, DEFAULT_PLACEMENT_POINTS } from './bracket.js'
 import { brRoomLabel } from './rooms.js'
+import { brRounds } from '../../standings/lib/standings.js'
 
 export function squadImportTemplate({ stage, match, room, teams }) {
   if (stage.game_key !== 'ff' || stage.type !== 'battle_royale' || match.stage_id !== stage.id) throw new Error('Esta importación es exclusiva de partidas de Free Fire escuadras.')
@@ -19,7 +20,7 @@ export function squadImportTemplate({ stage, match, room, teams }) {
 export function squadAiPrompt(context) {
   const template = squadImportTemplate(context)
   const mode = context.stage.config?.br_tiebreak_mode
-  const limit = mode === 'qualifier' ? 2 : mode === 'final' ? 3 : Infinity
+  const limit = brRounds(context.stage)
   const matches = (context.matches ?? [context.match]).filter((m) => m.stage_id === context.stage.id
     && (!m.edition_id || m.edition_id === context.stage.edition_id) && m.round <= limit).sort((a, b) => a.round - b.round)
   if (!matches.length || matches.some((m) => typeof m.id !== 'string' || !m.id.trim() || !Number.isInteger(m.round) || m.round < 1)

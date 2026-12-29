@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { battleRoyaleTotals, compareBattleRoyale, currentFfStandings } from '../src/features/standings/lib/standings.js'
+import { battleRoyaleTotals, brRounds, compareBattleRoyale, currentFfStandings } from '../src/features/standings/lib/standings.js'
 import { DEFAULT_PLACEMENT_POINTS, brPoints } from '../src/features/stages/lib/bracket.js'
 
 const teams = [{ id: 'a', team_name: 'A', status: 'approved' }, { id: 'b', team_name: 'B', status: 'approved' }]
@@ -45,4 +45,20 @@ test('Gran Final comienza en cero, sin sumar puntos, kills ni Booyahs de clasifi
 test('regla antigua no se reinterpreta si la fase no tiene modo explícito', () => {
   const legacy = { ...stage('qualifier'), config: {} }
   assert.equal(battleRoyaleTotals(teams, results, { stage: legacy, matches })[0].id, 'a')
+})
+
+test('torneo directo: suma las partidas elegidas y desempata como la Gran Final', () => {
+  const direct = (lobbies) => ({ ...stage('direct'), config: { ...stage('direct').config, lobbies } })
+  assert.deepEqual(battleRoyaleTotals(teams, results, { stage: direct(2), matches }).map((r) => r.id), ['a', 'b'])
+  assert.equal(brRounds(direct(2)), 2)
+  assert.equal(brRounds(direct(3)), 3)
+  assert.equal(brRounds(direct(1)), 1)
+  assert.equal(brRounds(direct(4)), 4)
+  assert.equal(brRounds(stage('qualifier')), 2)
+  assert.equal(brRounds(stage('final')), 3)
+  assert.equal(brRounds({ config: {} }), Infinity)
+  const extra = [...results, { match_id: 'm3', registration_id: 'b', placement: 1, kills: 9, points: 21 }]
+  const three = [...matches, { id: 'm3', stage_id: 'phase', round: 3 }]
+  assert.deepEqual(battleRoyaleTotals(teams, extra, { stage: direct(2), matches: three }).map((r) => r.points), [13, 13])
+  assert.deepEqual(battleRoyaleTotals(teams, extra, { stage: direct(3), matches: three }).map((r) => [r.id, r.points]), [['b', 34], ['a', 13]])
 })
