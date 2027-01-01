@@ -215,6 +215,12 @@ try {
   console.log('OK 055_ff_qualified_notice_counter.sql')
   await db.exec(fs.readFileSync(root + 'tests/ff_qualified_notice_counter.sql', 'utf8'))
   console.log('PASS ff_qualified_notice_counter.sql')
+  await db.exec(fs.readFileSync(root + 'migrations/056_registration_deadline_per_game.sql', 'utf8'))
+  console.log('OK 056_registration_deadline_per_game.sql')
+  await db.exec(fs.readFileSync(root + 'migrations/057_any_payer_name.sql', 'utf8'))
+  console.log('OK 057_any_payer_name.sql')
+  await db.exec(fs.readFileSync(root + 'tests/any_payer_name.sql', 'utf8'))
+  console.log('PASS any_payer_name.sql')
 } finally {
   await db.close()
 }

@@ -25,7 +25,7 @@ export function buildAdminTeam({ game, form, now = Date.now() }) {
   const team = cleanText(form.teamName)
   if (chars(team) < 3 || chars(team) > 40) throw new Error('El nombre del equipo debe tener de 3 a 40 caracteres.')
   const captain = cleanText(form.captainName)
-  if (chars(captain) < 3 || chars(captain) > 80) throw new Error('El nombre del capitán o titular debe tener de 3 a 80 caracteres.')
+  if (!captain || chars(captain) > 80) throw new Error('Escribe el nombre del capitán o titular, hasta 80 caracteres.')
   const whatsapp = teamWhatsappValue(form.whatsappCountry, form.whatsapp)
   if (!whatsapp) throw new Error(teamWhatsappError(form.whatsappCountry, form.whatsapp))
   const sameYape = form.sameYape && form.whatsappCountry === 'PE'

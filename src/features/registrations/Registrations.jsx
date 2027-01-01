@@ -112,7 +112,7 @@ function Detail({ reg, gamePrice, startRejecting = false, onReview, onClose, onC
     const wa = edit.captain_whatsapp.replace(/\D/g, '')
     const yape = edit.prize_yape_phone.trim()
     if (!Object.hasOwn(reg, 'prize_yape_phone')) return toast.error('Aplica la migración 025 antes de editar estos datos.')
-    if (edit.team_name.trim().length < 3 || edit.captain_name.trim().length < 3 || !/^\d{8,15}$/.test(wa)) {
+    if (edit.team_name.trim().length < 3 || !edit.captain_name.trim() || !/^\d{8,15}$/.test(wa)) {
       return toast.error('Datos inválidos.')
     }
     if (!/^\d{8,15}$/.test(yape)) return toast.error('Yape para premios inválido: usa de 8 a 15 dígitos sin espacios ni separadores.')
